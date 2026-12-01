@@ -110,6 +110,10 @@ class CrazyGames(SourceAdapter):
         self._rows: dict[str, dict] = {}  # id -> last row object seen
         self._pages: dict[tuple, dict] = {}  # (sorting, label, page) -> response, memoised per run
         self._totals: dict[tuple, int] = {}
+        self._listed: set[str] = set()  # ids seen on a real list (hot/top/new), not only the catalogue walk
+        # Per-game history (snapshots, game_daily) only for the most-played games plus everything on a real list:
+        # the long tail barely moves and was ~a third of all rows stored. Catalogue totals still use every game.
+        self.snapshot_top_n = int(config.get("snapshot_top_n", 1500))
 
     # --------------------------------------------------------------- helpers
     def url_for(self, slug: str) -> str:
@@ -185,6 +189,8 @@ class CrazyGames(SourceAdapter):
                     continue
                 seen.add(gid)
                 pos += 1
+                if list_name != "catalog":
+                    self._listed.add(gid)
                 ref = GameRef(source=self.name, external_id=gid, url=self.url_for(slug))
                 yield ref, ListPlacement(source=self.name, list_name=list_name, position=pos, external_id=gid, captured_at=now)
 
@@ -246,8 +252,19 @@ class CrazyGames(SourceAdapter):
             captured_at=now,
         )
 
+    def keep_ids(self) -> set[str] | None:
+        """Ids whose per-game history we store this run: the `snapshot_top_n` most-played games of the catalogue
+        walk plus every game on a real list. None (= keep all) when no catalogue was walked."""
+        if len(self._rows) <= self.snapshot_top_n:
+            return None
+        ranked = sorted(self._rows, key=lambda g: plays_from(self._rows[g]) or 0, reverse=True)
+        return set(ranked[: self.snapshot_top_n]) | self._listed
+
     def fetch(self, refs: list[GameRef]) -> Iterable[GameSnapshot]:
         now = _utcnow()
+        keep = self.keep_ids()
+        if keep is not None:
+            refs = [r for r in refs if r.external_id in keep or r.external_id not in self._rows]
         missing = [r.external_id for r in refs if r.external_id not in self._rows]
         fetched, asked = self._games_data(list(dict.fromkeys(missing))) if missing else ({}, set())
         for row in fetched.values():

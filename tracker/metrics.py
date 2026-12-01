@@ -125,6 +125,18 @@ def daily_rows(captures: list[Capture]) -> dict[date, DailyRow]:
     return rows
 
 
+def is_empty_day(row: DailyRow) -> bool:
+    """True when a game demonstrably did nothing that day: at least one counter was compared and every compared
+    counter changed by 0, nobody was online, and the counter was not reset. Such days are not stored (Nov 30
+    storage trim); a missing day reads as zero. Rows where nothing could be compared (a game's first day, or a
+    platform without counters) are kept, so new games and placement-only platforms still show up."""
+    deltas = [row.plays_delta, row.likes_delta, row.remixes_delta, row.votes_delta]
+    if row.reset_flag or (row.ccu_peak or 0) > 0:
+        return False
+    known = [d for d in deltas if d is not None]
+    return bool(known) and all(d == 0 for d in known)
+
+
 def rolling_7d(deltas_by_day: dict[date, int | None], day: date) -> tuple[int | None, int | None]:
     """(plays_7d, plays_prev_7d) for `day`, treating missing days as 0 but returning None when there
     is no data at all in the window."""
@@ -222,7 +234,10 @@ prev as (
   where (gd.day + 7) = any(%(days)s) and g.creator_id is not null
   group by g.creator_id, gd.day
 )
-select a.creator_id, a.day, a.plays_delta, a.ccu_peak, a.games_live, a.games_new, a.hit_games,
+select a.creator_id, a.day, a.plays_delta, a.ccu_peak,
+       (select count(*) from games g2 where g2.creator_id = a.creator_id and g2.status = 'live'),
+       (select count(*) from games g2 where g2.creator_id = a.creator_id and g2.first_seen::date = a.day),
+       a.hit_games,
        case when a.src_7d > 0 then a.plays_7d::numeric / a.src_7d end,
        a.plays_7d,
        case when pr.plays_prev_7d is null or pr.plays_prev_7d < %(noise)s then null else a.plays_7d::numeric / pr.plays_prev_7d - 1 end,
@@ -258,8 +273,7 @@ ccu as (
 ),
 ccu_day as (select source, day, max(ccu_sum) as ccu_peak, avg(ccu_sum) as ccu_avg from ccu group by source, day),
 all_tracked as (
-  select g.source, gd.day, count(*) as games_tracked,
-         count(*) filter (where g.first_seen::date = gd.day) as games_new,
+  select g.source, gd.day,
          count(distinct g.creator_id) filter (where gd.plays_delta > 0) as creators_active,
          sum(gd.plays_7d) as all_7d,
          sum(gd.plays_7d) filter (where gd.rank_in_source <= 10) as top10_7d
@@ -270,7 +284,11 @@ all_tracked as (
 select a.source, a.day,
        (select sum(plays_delta) from top100 t where t.source = a.source and t.day = a.day),
        c.ccu_peak, c.ccu_avg,
-       a.games_tracked, a.games_new, a.creators_active,
+       -- counted from games, not from game_daily rows (days where a game did nothing have no row since Nov 30)
+       (select count(*) from games g2 where g2.source = a.source and g2.status <> 'gone'
+           and g2.first_seen < a.day + 1 and g2.last_seen >= a.day),
+       (select count(*) from games g2 where g2.source = a.source and g2.first_seen::date = a.day),
+       a.creators_active,
        case when a.all_7d > 0 then a.top10_7d::numeric / a.all_7d end
 from all_tracked a left join ccu_day c on c.source = a.source and c.day = a.day
 on conflict (source, day) do update set

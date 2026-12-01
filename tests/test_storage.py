@@ -85,7 +85,7 @@ def test_migration_backfills_last_listed_then_trims_and_watchlist_uses_it(conn):
                  (g_deep, now - timedelta(hours=3), g_top, now - timedelta(hours=1)))
     conn.execute("delete from maintenance where key like 'migration:%%'")
     conn.commit()
-    assert db.migrate(conn) == ["thin_history_v1", "placements_top100_v1"]
+    assert db.migrate(conn)[:2] == ["thin_history_v1", "placements_top100_v1"]  # later migrations follow
     assert conn.execute("select count(*) n from list_placements").fetchone()["n"] == 1
     listed = {r["external_id"]: r["last_listed"] for r in conn.execute("select external_id, last_listed from games").fetchall()}
     assert listed["deep"] is not None and listed["top"] is not None

@@ -27,3 +27,24 @@ Expected: ~11.8 → ~6 MB/day; from ~Nov 30 `db.rollup` also thins snapshots old
 - Daily (instead of 2-hourly) polling of games with no counter change for 7 days (Tesana 33%, Rosebud 41% dormant).
 - 14-day retention of sub-daily readings, only with end-of-day rows kept forever and the rest archived to
   Supabase Storage (separate free 1 GB) so nothing is lost.
+
+## Nov 30, 2026 — second trim
+
+Measured Nov 25 on the Health page ("Storage by table", "Rows added per day"): 362 MB used, ~16 MB/day
+(game_daily ~6 MB/day, snapshots ~4.4, list_placements ~3.3, games/creator_daily/releases ~2.5). CrazyGames,
+Tesana and Astrocade each added 4–5.5k rows a day to both game_daily and snapshots.
+
+1. **Days where a game did nothing are not stored** (`metrics.is_empty_day`, applied in `db.derive`): at least one
+   counter compared and all compared counters changed by 0, nobody online, no reset. A missing day reads as zero
+   (sums and 7-day windows are unchanged); per-game charts put those days back as zeros (`queries.fill_quiet_days`).
+   A game's first day and platforms without counters are still stored. `platform_daily.games_tracked/games_new`
+   and `creator_daily.games_live/games_new` are now counted from `games`, not from game_daily rows.
+   Migration `empty_days_v1` deletes such rows already stored (game_daily; creator_daily rows with no plays).
+2. **CrazyGames per-game history capped** (`snapshot_top_n: 1500`): the 1,500 most-played games plus everything on
+   hot/top/new. The whole-catalogue totals (platform_totals) still read all ~4,800 games.
+3. **List positions from full scrapes only**: the 30-minute players poll no longer writes list_placements (every
+   list it reads is also read by the full scrape).
+4. **Dead space reclaimed**: migration `vacuum_full_v2` (VACUUM FULL per table; a failure is logged and retried on
+   the next job, never fails it).
+
+Next if needed: monthly archive of per-game history older than ~60 days to Supabase Storage (separate free 1 GB).

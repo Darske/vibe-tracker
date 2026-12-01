@@ -197,6 +197,7 @@ crazygames:
   needs_browser: false
   stale_after_days: 30
   max_watchlist: 1500             # snapshot the 1,500 most-played (whole catalogue ~2 MB/day of storage)
+  snapshot_top_n: 1500            # per-game history only for the 1,500 most-played + hot/top/new (Nov 30 storage trim)
   metric_map:
     plays: "plays = all-time game starts (CrazyGames totalPlays, refreshed about daily; new games read as unknown)"
     likes: "likes = all-time likes (CrazyGames totalLikes)"

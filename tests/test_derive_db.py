@@ -131,3 +131,37 @@ def test_reset_and_rollup(conn):
     assert removed == 3
     left = conn.execute("select count(*) as n from snapshots where game_id = %s", (g["a2"],)).fetchone()["n"]
     assert left == 1
+
+
+def test_unchanged_days_store_no_row_but_games_are_still_counted(conn):
+    """Nov 30 storage trim: a day where a game's counters did not move gets no game_daily row; the first day (nothing
+    to compare yet) is kept; platform_daily still counts the game as tracked; the next real change is a 1-day delta."""
+    g = seed(conn)
+    conn.execute("update games set last_seen = %s", (datetime(2026, 3, 10, tzinfo=timezone.utc),))
+    # a1 moves every day; a2 is flat on days 1-3, then +50 on day 4
+    for d in range(5):
+        snap(conn, g["a1"], d, 12, 1000 + 100 * d)
+        snap(conn, g["a2"], d, 12, 500 if d < 4 else 550)
+    conn.commit()
+    db.derive(conn, [D0 + timedelta(days=d) for d in range(5)])
+    rows = {(r["game_id"], r["day"]): r for r in conn.execute("select * from game_daily").fetchall()}
+    assert (g["a2"], D0) in rows                       # first day kept (nothing to compare)
+    for d in (1, 2, 3):
+        assert (g["a2"], D0 + timedelta(days=d)) not in rows   # flat days: no row
+        assert rows[(g["a1"], D0 + timedelta(days=d))]["plays_delta"] == 100
+    r4 = rows[(g["a2"], D0 + timedelta(days=4))]
+    assert r4["plays_delta"] == 50 and not r4["gap_days"]      # change attributed to its own day, not spread
+    pd_ = conn.execute("select games_tracked from platform_daily where source = 't' and day = %s", (D0 + timedelta(days=2),)).fetchone()
+    assert pd_["games_tracked"] == 3                            # a2 and b1 still count as tracked games
+
+
+def test_row_that_became_empty_is_removed_on_rederive(conn):
+    g = seed(conn)
+    snap(conn, g["a2"], 0, 12, 500)
+    snap(conn, g["a2"], 1, 12, 500)
+    conn.commit()
+    day1 = D0 + timedelta(days=1)
+    conn.execute("insert into game_daily (game_id, day, captures, plays_delta) values (%s, %s, 1, 0)", (g["a2"], day1))
+    conn.commit()
+    db.derive(conn, [day1])
+    assert conn.execute("select count(*) as n from game_daily where game_id = %s and day = %s", (g["a2"], day1)).fetchone()["n"] == 0

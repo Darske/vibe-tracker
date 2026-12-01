@@ -46,6 +46,26 @@ MIGRATIONS: list[tuple[str, list[str]]] = [
         # 2. positions beyond 100 only came from the deep discovery lists (Tesana catalog, Rosebud top 1000)
         "delete from list_placements where position > 100",
     ]),
+    # Nov 30 storage trim (docs/STORAGE.md): days where a game did nothing are no longer stored; drop the ones
+    # already stored (same rule as metrics.is_empty_day; today and yesterday are left to derive).
+    ("empty_days_v1", [
+        """delete from game_daily
+            where day < current_date - 1
+              and (plays_delta = 0 or likes_delta = 0 or remixes_delta = 0 or votes_delta = 0)
+              and coalesce(plays_delta, 0) = 0 and coalesce(likes_delta, 0) = 0
+              and coalesce(remixes_delta, 0) = 0 and coalesce(votes_delta, 0) = 0
+              and coalesce(ccu_peak, 0) = 0 and not coalesce(reset_flag, false)""",
+        """delete from creator_daily
+            where day < current_date - 1 and coalesce(plays_delta, 0) = 0 and coalesce(ccu_peak, 0) = 0
+              and coalesce(games_new, 0) = 0""",
+    ]),
+    # Give the space back (dead rows from updates, deletes and the trims above). Each VACUUM FULL rewrites one
+    # table and locks it for seconds. If one fails (busy, timeout) the migration is not recorded and is retried
+    # on the next job, without failing that job.
+    ("vacuum_full_v2", [
+        "VACUUM FULL game_daily", "VACUUM FULL snapshots", "VACUUM FULL list_placements", "VACUUM FULL games",
+        "VACUUM FULL creator_daily", "VACUUM FULL releases", "VACUUM FULL creators",
+    ]),
 ]
 
 
@@ -90,6 +110,7 @@ def migrate(conn) -> list[str]:
     for key, statements in MIGRATIONS:
         if get_maintenance(conn, f"migration:{key}") is not None:
             continue
+        failed = False
         for sql in statements:
             if sql == "SELECT 'thin'":
                 thin_history(conn)
@@ -97,11 +118,20 @@ def migrate(conn) -> list[str]:
                 conn.commit()
                 conn.autocommit = True  # VACUUM cannot run inside a transaction
                 try:
+                    conn.execute("set statement_timeout = 0")
                     conn.execute(sql)
+                except psycopg.Error as e:  # never fail the job over housekeeping; retried next time
+                    log.warning("migration %s: %s failed (%s); will retry on the next job", key, sql, e)
+                    failed = True
                 finally:
                     conn.autocommit = False
+                if failed:
+                    break
             else:
                 conn.execute(sql)
+        if failed:
+            conn.rollback()
+            continue
         set_maintenance(conn, f"migration:{key}", datetime.now(timezone.utc).isoformat())
         conn.commit()
         log.info("migration %s applied", key)
@@ -416,10 +446,14 @@ def derive(conn, days: list[date], sources: list[str] | None = None) -> None:
             metrics.Capture(r["captured_at"], r["plays_total"], r["likes"], r["remixes"], r["votes"], r["players_now"], 1 + (r["repeats"] or 0))
         )
 
-    upserts, gap_fills = [], []
+    upserts, gap_fills, empties = [], [], []
     target = set(days)
     for game_id, caps in by_game.items():
         for day, row in metrics.daily_rows(caps).items():
+            if metrics.is_empty_day(row):  # nothing happened: no row (a missing day reads as zero everywhere)
+                if day in target:
+                    empties.append((game_id, day))
+                continue
             vals = (game_id, day, row.captures, row.plays_delta, row.likes_delta, row.remixes_delta, row.votes_delta,
                     row.plays_total_eod, row.ccu_peak, row.ccu_avg, row.gap_days, row.reset_flag)
             if day in target:
@@ -446,6 +480,8 @@ def derive(conn, days: list[date], sources: list[str] | None = None) -> None:
                  gap_days = excluded.gap_days, reset_flag = excluded.reset_flag""",
             upserts,
         )
+        # a row written earlier today may have become empty-by-rule (e.g. before this change): drop it
+        cur.executemany("delete from game_daily where game_id = %s and day = %s", empties)
     p = {"days": days, "noise": metrics.NOISE_FLOOR}
     conn.execute(metrics.SQL_ROLLING, p)
     conn.execute(metrics.SQL_ACCEL, p)
@@ -454,7 +490,8 @@ def derive(conn, days: list[date], sources: list[str] | None = None) -> None:
     conn.execute(metrics.SQL_CREATOR_ACCEL, p)
     conn.execute(metrics.SQL_PLATFORM_DAILY, p)
     conn.commit()
-    log.info("derive: %d game_daily rows for %s", len(upserts), ", ".join(str(d) for d in days))
+    log.info("derive: %d game_daily rows (%d unchanged games skipped) for %s", len(upserts), len(empties),
+             ", ".join(str(d) for d in days))
 
 
 # ------------------------------------------------------------------ rollup

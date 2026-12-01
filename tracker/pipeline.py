@@ -74,8 +74,9 @@ def run_source(conn, name: str, cfg: dict, run_ts: datetime, budget: TimeBudget,
         counts["discovered"] = len(discovered)
         if not dry:
             ids = db.upsert_game_refs_bulk(conn, name, [(r.external_id, r.url) for r in discovered.values()], run_ts)
-            db.insert_placements(conn, [(p, ids[p.external_id]) for p in pending
-                                        if p.external_id in ids and p.position <= PLACEMENT_MAX_POSITION], run_ts)
+            if not ccu:  # list positions come from full scrapes only; the 30-min poll is for players online (Nov 30 trim)
+                db.insert_placements(conn, [(p, ids[p.external_id]) for p in pending
+                                            if p.external_id in ids and p.position <= PLACEMENT_MAX_POSITION], run_ts)
             conn.commit()
         else:
             conn.writes["placements"] += len(pending)

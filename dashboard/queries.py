@@ -204,7 +204,8 @@ def top_games_day(sources_sel: tuple[str, ...], day, n: int = 5) -> pd.DataFrame
 
 @st.cache_data(ttl=TTL)
 def game_daily_series(game_ids: tuple[int, ...], start: date) -> pd.DataFrame:
-    return _read("select game_id, day, plays_delta from game_daily where game_id = any(%s) and day >= %s order by day", (list(game_ids), start))
+    df = _read("select game_id, day, plays_delta from game_daily where game_id = any(%s) and day >= %s order by day", (list(game_ids), start))
+    return fill_quiet_days(df, by="game_id")
 
 
 @st.cache_data(ttl=TTL)
@@ -262,7 +263,36 @@ def game(game_id: int) -> dict | None:
 
 @st.cache_data(ttl=TTL)
 def game_daily(game_id: int) -> pd.DataFrame:
-    return _read("select * from game_daily where game_id = %s order by day", (game_id,))
+    return fill_quiet_days(_read("select * from game_daily where game_id = %s order by day", (game_id,)))
+
+
+ZERO_COLS = ("plays_delta", "likes_delta", "remixes_delta", "votes_delta", "captures")
+CARRY_COLS = ("plays_total_eod", "plays_7d", "rank_in_source")
+
+
+def fill_quiet_days(df: pd.DataFrame, by: str | None = None) -> pd.DataFrame:
+    """Since Nov 30, days where a game did nothing have no game_daily row. For charts, put those days back: deltas 0,
+    running totals carried forward, everything else empty. Fills between each series' first and last stored day."""
+    if df is None or df.empty or "day" not in df:
+        return df
+    out = []
+    for key, g in (df.groupby(by) if by else [(None, df)]):
+        g = g.assign(day=pd.to_datetime(g["day"])).set_index("day").sort_index()
+        full = pd.date_range(g.index.min(), g.index.max(), freq="D")
+        g = g.reindex(full)
+        for c in ZERO_COLS:
+            if c in g:
+                g[c] = g[c].fillna(0)
+        for c in CARRY_COLS:
+            if c in g:
+                g[c] = g[c].ffill()
+        if by:
+            g[by] = key
+        g.index.name = "day"
+        g = g.reset_index()
+        g["day"] = g["day"].dt.date
+        out.append(g)
+    return pd.concat(out, ignore_index=True)
 
 
 @st.cache_data(ttl=TTL)
@@ -346,7 +376,7 @@ def creator_daily(creator_ids: tuple[int, ...]) -> pd.DataFrame:
         """select cd.*, c.source from creator_daily cd join creators c on c.id = cd.creator_id
             where cd.creator_id = any(%s) order by cd.day""",
         (list(creator_ids),),
-    )
+    ).pipe(lambda d: fill_quiet_days(d, by="creator_id") if len(d) else d)
 
 
 @st.cache_data(ttl=TTL)
