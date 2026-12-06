@@ -10,11 +10,14 @@ COVERAGE = {
     "rosebud": ("complete", "every new game in Rosebud's newest feed from the first sweep; Rosebud publishes no dates, so no history"),
     "playgama_ai": ("net", "day-over-day change in the catalogue size Playgama publishes (net of removals); no per-game list"),
     "playgama": ("partial", "only games that appear in Playgama's New list"),
+    "opengame": ("complete", "every game in OpenGame's sitemap, dated by OpenGame's publish date (taken from the tracked game pages)"),
+    "harmony": ("complete", "every game in Harmony's newest list, dated by Harmony's first-publish date (full history)"),
     "astrocade": ("partial", "only games that reached one of the tracked Astrocade lists (no public list of all new games)"),
 }
 
 DATE_LOOKUP = ("spawn", "remix", "wavedash")  # publish dates looked up per game (backfill), the rest come with the feed or never
-FROM_GAMES = ("astrocade",)   # partial: no public list of all new games, so use the games the scrape tracks
+FROM_GAMES = ("astrocade", "opengame", "harmony")  # counted from the games the scrape tracks (astrocade: partial; the
+# other two: the scrape walks the whole catalogue with publish dates)
 NET_FROM_TOTALS = ("playgama_ai",)  # only a catalogue total is published: releases = day-over-day change
 
 # Release counts per platform per period ('week' or 'month'). Release date = the platform's publish date when

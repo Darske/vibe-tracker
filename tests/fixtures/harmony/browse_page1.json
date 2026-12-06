@@ -1,0 +1,207 @@
+{
+ "listings": [
+  {
+   "listingId": "a26782d9-e4c5-43d2-8dd6-ddbf1b829aa6",
+   "kind": "LISTING_KIND_GAME",
+   "creator": {
+    "accountId": "fddba08d-151b-46a2-9df1-9890517f41ec",
+    "displayName": "SpiralOut",
+    "discriminator": "core",
+    "profilePictureUrl": "https://images.manticoreusercontent.com/avatars/a23a233c486602ea69aeb0c78503f967f449e9a9f2716bb6ff0fb922a22197a0.png"
+   },
+   "title": "CivLite",
+   "description": "CivLite is a quick turn-based tactics game on a hex board, built for short runs. You play Amber against two AI opponents. Move your units and attack in the same turn, capture the gold points, and drive rival units back - survivors fall back, or hold their ground on a point - and a side with no units left is out. After 20 rounds the side holding the most points wins; wipe out both rivals to win sooner.\n\nEvery unit may move and then attack in the same activation (attacking first ends it), and Skirmish - press the attack - lets a unit move onto the tile its defender fell back from. These rules were settled by playtesting: under the original move-or-attack rule, a unit parked beside a point or node was nearly unanswerable, and the AI could not play around it.\n\nHeld points build new units on a countdown, and the pale research nodes pay out picks from a 12-tech tree of new verbs: cross water, dig in, press onto a vacated point, march after a capture, see enemy strength. When a run ends, you keep 1 to 3 of the techs you learned as permanent research for future runs, priced by the points you hold at the end.\n\nEvents strike twice a run - one boon, one setback, each a choice of 3 cards: a surprise muster, a scrambled rotation, a rival's sudden industry. The AI keeps pace with your permanents: each opponent secretly draws as many techs as you have kept, and as your collection grows they gain disclosed edges like a bigger army cap or faster production. Own all 12 techs to unlock the Final Run: two boss civs with the full tree, fixed signature edges and a head start.\n\nHow to play: tap one of your ringed units, then a highlighted tile to move, then an enemy to attack - a unit may do both in one turn. The Tech tree button shows the full tree; it opens by itself when a pick is due. Point and node numbers are countdowns; a star means a unit is waiting. Your game and your permanent research save in this browser only.",
+   "thumbnail": {
+    "largeUrl": "https://images.manticoreusercontent.com/a26782d9-e4c5-43d2-8dd6-ddbf1b829aa6/thumbs/1b31db768949574fa8482de93cfd9e651b09a08b05edecd3c89d87cb34af47d5-640.webp",
+    "smallUrl": "https://images.manticoreusercontent.com/a26782d9-e4c5-43d2-8dd6-ddbf1b829aa6/thumbs/db13fcbf836ff616a81b4a09f52bad7dcced3fe0b719c451c964310f404e3f37-320.webp"
+   },
+   "firstPublishedAt": "2026-11-28T20:16:47.576336Z",
+   "lastPublishedAt": "2026-11-30T00:48:04.937581Z",
+   "harmony": "HARMONY_INTEGRATION_INJECTED",
+   "features": [
+    "FEATURE_CHAT",
+    "FEATURE_CROSS_ORIGIN_ISOLATED"
+   ],
+   "tags": [
+    "genre.strategy",
+    "genre.card_board",
+    "genre.puzzle"
+   ],
+   "platforms": {
+    "entries": [
+     {
+      "platform": "PLATFORM_PC",
+      "support": "PLATFORM_SUPPORT_SUPPORTED"
+     },
+     {
+      "platform": "PLATFORM_CONTROLLER",
+      "support": "PLATFORM_SUPPORT_NOT_SUPPORTED"
+     },
+     {
+      "platform": "PLATFORM_VR",
+      "support": "PLATFORM_SUPPORT_NOT_SUPPORTED"
+     }
+    ]
+   },
+   "multiplayerModes": {
+    "modes": [
+     "MULTIPLAYER_MODE_SINGLE_PLAYER"
+    ]
+   },
+   "badgePlacement": {}
+  },
+  {
+   "listingId": "b47b1945-2051-4fe4-bac5-429b40dff211",
+   "kind": "LISTING_KIND_GAME",
+   "creator": {
+    "accountId": "01a1aada-5bde-7667-89b5-6a432e8350bd",
+    "displayName": "VegaBeyond",
+    "discriminator": "w7r9",
+    "profilePictureUrl": "https://images.manticoreusercontent.com/avatars/5a9acb2196576e2616cea9034d4a113df849642fa7cfa79e69e9c89a4670b987.png"
+   },
+   "title": "Everlittle \u00b7 \u7cbe\u7075\u4e4b\u68ee",
+   "description": "A tiny rain fairy sets out across a fading forest. Wisps of magic drift between the trees, just beyond the reach of the world below. Fly through them to gather their light, then turn it into rain. Follow the next trail of wisps to build up your magic, or spend what you have to revive the grove beneath you.\n\nOne fairy can\u2019t save the whole forest. But every patch you bring back to life stays with the forest after your flight is over. When your wings finally grow tired, a single flower blooms where you land.\n\nStarted during Mega Jam 2026. https://itch.io/jam/2026-epic-ai-megajam/rate/5374739\nWatch trailer: https://youtu.be/Uvt3NTbiytM",
+   "thumbnail": {
+    "largeUrl": "https://images.manticoreusercontent.com/b47b1945-2051-4fe4-bac5-429b40dff211/thumbs/27950588db59419f56a155cf864ac1aa8dd0cfde5227ea43f934817d33a7f6b5-640.webp",
+    "smallUrl": "https://images.manticoreusercontent.com/b47b1945-2051-4fe4-bac5-429b40dff211/thumbs/242dc34b94961b558a50e46eb4dc8960e5a30dcdadd730e17ba40a3adbd06f9e-320.webp"
+   },
+   "firstPublishedAt": "2026-11-27T00:50:20.406377Z",
+   "lastPublishedAt": "2026-11-27T01:01:21.034445Z",
+   "harmony": "HARMONY_INTEGRATION_INJECTED",
+   "features": [
+    "FEATURE_CHAT",
+    "FEATURE_CROSS_ORIGIN_ISOLATED"
+   ],
+   "tags": [
+    "genre.adventure",
+    "genre.cozy"
+   ],
+   "previewMovie": {
+    "url": "https://images.manticoreusercontent.com/b47b1945-2051-4fe4-bac5-429b40dff211/movies/4609cf6b32360cb402e3e0b6fc7d60fc1616ea492c61bd95c01a69ae49881a52.mp4",
+    "contentType": "video/mp4"
+   },
+   "bannerArt": {
+    "largeUrl": "https://images.manticoreusercontent.com/b47b1945-2051-4fe4-bac5-429b40dff211/banners/f83aac445829d3792198be16ddf95aecb38ec00e9a5d3a308a0a32edb8ab16af-3840.webp",
+    "smallUrl": "https://images.manticoreusercontent.com/b47b1945-2051-4fe4-bac5-429b40dff211/banners/167e039e75c0a5ed48101e9569fff0007d23114e8ac1287d08b7c93cfc8fec9c-1280.webp"
+   },
+   "titleLogo": {
+    "url": "https://images.manticoreusercontent.com/b47b1945-2051-4fe4-bac5-429b40dff211/logos/07a99777b9745a4e6676e9bfcaba1c363f3fc458c96e7f93b8272299e056c751-1024.webp",
+    "width": 1024,
+    "height": 1024
+   },
+   "platforms": {
+    "entries": [
+     {
+      "platform": "PLATFORM_PC",
+      "support": "PLATFORM_SUPPORT_SUPPORTED"
+     },
+     {
+      "platform": "PLATFORM_MOBILE",
+      "support": "PLATFORM_SUPPORT_NOT_SUPPORTED"
+     },
+     {
+      "platform": "PLATFORM_CONTROLLER",
+      "support": "PLATFORM_SUPPORT_NOT_SUPPORTED"
+     },
+     {
+      "platform": "PLATFORM_VR",
+      "support": "PLATFORM_SUPPORT_NOT_SUPPORTED"
+     }
+    ]
+   },
+   "bannerPortrait": {
+    "largeUrl": "https://images.manticoreusercontent.com/b47b1945-2051-4fe4-bac5-429b40dff211/portraits/81a400a42155ac79b01f82e5b42f1c4f279a7988aa33d4bc4328aaa59389aea3-1440.webp",
+    "smallUrl": "https://images.manticoreusercontent.com/b47b1945-2051-4fe4-bac5-429b40dff211/portraits/ef365b40b1c5e29d25c6cc7b982a07f4deb17b9a7e10b3d0335999ca88d98560-720.webp"
+   },
+   "multiplayerModes": {
+    "modes": [
+     "MULTIPLAYER_MODE_SINGLE_PLAYER"
+    ]
+   },
+   "cardArt": {
+    "largeUrl": "https://images.manticoreusercontent.com/b47b1945-2051-4fe4-bac5-429b40dff211/cards/837441a82731d3e74d207e3635f4fccf03e58be949bcd74fdc208ceba43c52eb-1024.webp",
+    "smallUrl": "https://images.manticoreusercontent.com/b47b1945-2051-4fe4-bac5-429b40dff211/cards/8d04385225d4a5afa86908f3b95c3fcec7c58b0bb697638407239e69cd7802ee-512.webp",
+    "width": 1024,
+    "height": 1024
+   },
+   "badgePlacement": {}
+  },
+  {
+   "listingId": "244ee8e3-f228-4277-9012-03e71e0af4dc",
+   "kind": "LISTING_KIND_GAME",
+   "creator": {
+    "accountId": "01a17822-8351-7936-9e52-4923629ec622",
+    "displayName": "Foo",
+    "discriminator": "4wwk",
+    "profilePictureUrl": "https://images.manticoreusercontent.com/avatars/a23a233c486602ea69aeb0c78503f967f449e9a9f2716bb6ff0fb922a22197a0.png"
+   },
+   "title": "Drowned Light",
+   "description": "Dive a sunlit sinkhole through flooded caves and drowned ruins on one tank of air. Find the light at the bottom, then find your way back to daylight.",
+   "thumbnail": {
+    "largeUrl": "https://images.manticoreusercontent.com/244ee8e3-f228-4277-9012-03e71e0af4dc/thumbs/27d78f1a8fcc1afff2a7993341b94eefdc8a37228cc9007ba5b51b07b03e31a0-640.webp",
+    "smallUrl": "https://images.manticoreusercontent.com/244ee8e3-f228-4277-9012-03e71e0af4dc/thumbs/174b03d1a62a5bf4e00cb8df6d8169949cd6150b9e716363de2943fb5b89ee41-320.webp"
+   },
+   "firstPublishedAt": "2026-11-26T23:09:27.765882Z",
+   "lastPublishedAt": "2026-11-26T23:09:27.765882Z",
+   "harmony": "HARMONY_INTEGRATION_INJECTED",
+   "features": [
+    "FEATURE_CHAT",
+    "FEATURE_CROSS_ORIGIN_ISOLATED"
+   ],
+   "tags": [
+    "genre.adventure",
+    "genre.simulation"
+   ],
+   "previewMovie": {
+    "url": "https://images.manticoreusercontent.com/244ee8e3-f228-4277-9012-03e71e0af4dc/movies/102cf5a3a9b5a947559e08574201da8c4e8ada71119d3fb2d94ad7ab36f1dfe5.mp4",
+    "contentType": "video/mp4"
+   },
+   "bannerArt": {
+    "largeUrl": "https://images.manticoreusercontent.com/244ee8e3-f228-4277-9012-03e71e0af4dc/banners/8edf6aeeeb1adca0bfcbef335009864169b46e6ab56baf2b7fe6c30b94c7c413-3840.webp",
+    "smallUrl": "https://images.manticoreusercontent.com/244ee8e3-f228-4277-9012-03e71e0af4dc/banners/10669a518e49d42e2d1998f31cf6ca23309a5d5022f521f0e27f4fbed976fb23-1280.webp"
+   },
+   "titleLogo": {
+    "url": "https://images.manticoreusercontent.com/244ee8e3-f228-4277-9012-03e71e0af4dc/logos/a90caa758b50387f89a73246fffaf83fd8969b71bc5e1d603150a63bc97b0c8b-1024.webp",
+    "width": 1024,
+    "height": 1024
+   },
+   "platforms": {
+    "entries": [
+     {
+      "platform": "PLATFORM_PC",
+      "support": "PLATFORM_SUPPORT_SUPPORTED"
+     },
+     {
+      "platform": "PLATFORM_MOBILE",
+      "support": "PLATFORM_SUPPORT_NOT_SUPPORTED"
+     },
+     {
+      "platform": "PLATFORM_CONTROLLER",
+      "support": "PLATFORM_SUPPORT_SUPPORTED"
+     },
+     {
+      "platform": "PLATFORM_VR",
+      "support": "PLATFORM_SUPPORT_NOT_SUPPORTED"
+     }
+    ]
+   },
+   "bannerPortrait": {
+    "largeUrl": "https://images.manticoreusercontent.com/244ee8e3-f228-4277-9012-03e71e0af4dc/portraits/f42ad1dca9646fa5edb5d8a601734c0a56b6c41a69cb106382f0dbcb035b87d3-1440.webp",
+    "smallUrl": "https://images.manticoreusercontent.com/244ee8e3-f228-4277-9012-03e71e0af4dc/portraits/642905550c94bf04da403bef0b190d1d5a6ee25fef800e986de15d453e29c399-720.webp"
+   },
+   "multiplayerModes": {
+    "modes": [
+     "MULTIPLAYER_MODE_SINGLE_PLAYER"
+    ]
+   },
+   "cardArt": {
+    "largeUrl": "https://images.manticoreusercontent.com/244ee8e3-f228-4277-9012-03e71e0af4dc/cards/4d4d8411ef29f979184ba20513a1da94f4e19f0ef97893bbfdad00323f6f7cc7-1024.webp",
+    "smallUrl": "https://images.manticoreusercontent.com/244ee8e3-f228-4277-9012-03e71e0af4dc/cards/76f5c9e20f3e10f42d8a8c4c058ee3e0bc1f185cc603c5f9880dd6664ea2cec2-512.webp",
+    "width": 1024,
+    "height": 1024
+   },
+   "badgePlacement": {}
+  }
+ ],
+ "nextPageToken": "AgAGYTYJBcd6JE7o4_IoQneQEgPnHgr03A"
+}

@@ -183,6 +183,43 @@ playgama_ai:
 # track them anyway (Nov 10, 2026), so they run at minimal impact: CrazyGames once a day, Poki <=1 request / 3 s.
 # Set enabled: false to stop any of them.
 
+opengame:
+  module: tracker.sources.opengame
+  display_name: OpenGame
+  segment: creation
+  enabled: true
+  # catalog = every game in the sitemap (~360 on Nov 30), one game page each for its play counter (~6 min at 1 r/s);
+  # featured = the shelves on /games (~14). No public plays-sorted list (it loads via /api/, disallowed).
+  lists: [featured, catalog]
+  top_n: 100
+  list_top_n: {catalog: 3000}
+  poll_every_hours: 12             # ~360 page reads a run; twice a day is plenty for daily plays
+  rate_limit_rps: 1
+  needs_browser: false
+  stale_after_days: 30
+  max_watchlist: 3000
+  metric_map:
+    plays: "plays = OpenGame's play counter on each game page (all-time)"
+
+harmony:
+  module: tracker.sources.harmony
+  display_name: Harmony
+  segment: creation
+  enabled: true
+  # Public Connect API (POST JSON). ~120 games on Nov 30, 2 pages. Play counts are hidden by Harmony
+  # (playCountsHidden: true), so we keep list positions and favourites only.
+  lists: [most_played, trending, hot, newest]
+  top_n: 100
+  list_top_n: {newest: 1000}
+  poll_every_hours: 6
+  rate_limit_rps: 0.5
+  needs_browser: false
+  stale_after_days: 30
+  max_watchlist: 1000
+  metric_map:
+    likes: "likes = favourites (Harmony favoriteCount)"
+    plays: "plays = hidden by Harmony (playCountsHidden); only list positions and favourites are tracked"
+
 crazygames:
   module: tracker.sources.crazygames
   display_name: CrazyGames

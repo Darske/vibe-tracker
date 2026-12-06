@@ -1,0 +1,218 @@
+{
+ "trending": [
+  {
+   "listingId": "a3aeda74-0bce-401c-99ea-d48d3825860d",
+   "kind": "LISTING_KIND_GAME",
+   "creator": {
+    "accountId": "5467700d-3860-4775-9489-a20a00ce0446",
+    "displayName": "VVegaa",
+    "discriminator": "core",
+    "profilePictureUrl": "https://images.manticoreusercontent.com/avatars/b4cf83375be96cd33e2c424c0274e5aa64882a628c145936c99172259fdf0148.png"
+   },
+   "title": "Masterpiece Puzzle",
+   "description": "Play a daily puzzle game of a masterpiece art!",
+   "thumbnail": {
+    "largeUrl": "https://images.manticoreusercontent.com/a3aeda74-0bce-401c-99ea-d48d3825860d/thumbs/e009b1f17fb7e70651b8bb387baa3502ffa9bf1879d7086e02d1ec811e87bca9-640.webp",
+    "smallUrl": "https://images.manticoreusercontent.com/a3aeda74-0bce-401c-99ea-d48d3825860d/thumbs/297dacc9f5d1b76a0de05617750f383ce3e4a54e8585210a1f089425cb5a29f1-320.webp"
+   },
+   "favoriteCount": "3",
+   "firstPublishedAt": "2026-10-26T19:04:14.226963Z",
+   "lastPublishedAt": "2026-11-19T01:30:45.703158Z",
+   "harmony": "HARMONY_INTEGRATION_BUILT_IN",
+   "features": [
+    "FEATURE_CHAT"
+   ],
+   "tags": [
+    "genre.cozy",
+    "genre.puzzle"
+   ],
+   "previewMovie": {
+    "url": "https://images.manticoreusercontent.com/a3aeda74-0bce-401c-99ea-d48d3825860d/movies/03e5ae80ddf583206c7c1fe1f27ee2c28bb8cb8361acfa1ecf00e6375697dc8d.mp4",
+    "contentType": "video/mp4"
+   },
+   "bannerArt": {
+    "largeUrl": "https://images.manticoreusercontent.com/a3aeda74-0bce-401c-99ea-d48d3825860d/banners/19eeaf609dca92b72f71c72def7035872068ad96b5796c49eff92b56a9b41a3c-3840.webp",
+    "smallUrl": "https://images.manticoreusercontent.com/a3aeda74-0bce-401c-99ea-d48d3825860d/banners/f167ce3d89d7b14ac356dca806cacd595e7e47b12086850ee1962e3dc75f15ac-1280.webp"
+   },
+   "titleLogo": {
+    "url": "https://images.manticoreusercontent.com/a3aeda74-0bce-401c-99ea-d48d3825860d/logos/8acd3fb17598f6052e38833a6aa6f2f0e4f6ded8d9f6535cb0a1f990066853e9-1024.webp",
+    "width": 1024,
+    "height": 860
+   },
+   "platforms": {
+    "entries": [
+     {
+      "platform": "PLATFORM_PC",
+      "support": "PLATFORM_SUPPORT_SUPPORTED"
+     },
+     {
+      "platform": "PLATFORM_MOBILE",
+      "support": "PLATFORM_SUPPORT_SUPPORTED"
+     },
+     {
+      "platform": "PLATFORM_CONTROLLER",
+      "support": "PLATFORM_SUPPORT_NOT_SUPPORTED"
+     },
+     {
+      "platform": "PLATFORM_VR",
+      "support": "PLATFORM_SUPPORT_NOT_SUPPORTED"
+     }
+    ],
+    "mobileOrientation": "MOBILE_ORIENTATION_BOTH"
+   },
+   "multiplayerModes": {
+    "modes": [
+     "MULTIPLAYER_MODE_SINGLE_PLAYER",
+     "MULTIPLAYER_MODE_ONLINE_MULTIPLAYER",
+     "MULTIPLAYER_MODE_CO_OP"
+    ]
+   },
+   "badgePlacement": {}
+  },
+  {
+   "listingId": "e71c2d38-57ed-451d-8027-a0190c0dfb66",
+   "kind": "LISTING_KIND_GAME",
+   "creator": {
+    "accountId": "5467700d-3860-4775-9489-a20a00ce0446",
+    "displayName": "VVegaa",
+    "discriminator": "core",
+    "profilePictureUrl": "https://images.manticoreusercontent.com/avatars/b4cf83375be96cd33e2c424c0274e5aa64882a628c145936c99172259fdf0148.png"
+   },
+   "title": "Sunchain\u00b7 \u65e5\u94fe\u795e\u6bbf",
+   "description": "Sunchain: A Sky-Temple Deckbuilder\nIn a marble-and-gold temple above the clouds, jeweled marbles roll toward the abyss. Fire to match three and shatter them. Play 12 classic levels, build a card-driven roguelike run where you siphon, mix paint, raise towers and bend the track, or take on a chain that never stops.\n-------\n\u65e5\u94fe\u795e\u6bbf Sunchain\n\u4e91\u6d77\u4e4b\u4e0a\u7684\u767d\u91d1\u795e\u6bbf\u91cc\uff0c\u5b9d\u77f3\u73e0\u94fe\u6b63\u6eda\u5411\u6df1\u6e0a\u3002\u5c04\u51fa\u5f69\u73e0\uff0c\u4e09\u9897\u540c\u8272\u5373\u788e\u3002\u4e09\u79cd\u73a9\u6cd5\uff1a12 \u5173\u7ecf\u5178\u95ef\u5173\uff1b\u7528\u5361\u724c\u6784\u7b51\u5f39\u5323\u7684\u8089\u9e3d\u5192\u9669\uff0c\u53ef\u4ee5\u5438\u5c04\u3001\u6df7\u8272\u3001\u5efa\u5854\u3001\u626d\u66f2\u5730\u5f62\uff1b\u8fd8\u6709\u6c38\u4e0d\u505c\u6b47\u7684\u65e0\u5c3d\u6311\u6218\u3002",
+   "thumbnail": {
+    "largeUrl": "https://images.manticoreusercontent.com/e71c2d38-57ed-451d-8027-a0190c0dfb66/thumbs/f244e00f75f2ed6043b6d99022608c3246ae3b2d290df2be71efe8460ca54d3d-640.webp",
+    "smallUrl": "https://images.manticoreusercontent.com/e71c2d38-57ed-451d-8027-a0190c0dfb66/thumbs/5c3a3235fcf55a6ff62dbe75876181c02b3a49eaa9da9c31f52afa8458236582-320.webp"
+   },
+   "favoriteCount": "3",
+   "firstPublishedAt": "2026-11-04T08:20:13.727829Z",
+   "lastPublishedAt": "2026-11-06T21:03:06.802366Z",
+   "harmony": "HARMONY_INTEGRATION_BUILT_IN",
+   "features": [
+    "FEATURE_CHAT"
+   ],
+   "tags": [
+    "genre.cozy",
+    "genre.strategy"
+   ],
+   "previewMovie": {
+    "url": "https://images.manticoreusercontent.com/e71c2d38-57ed-451d-8027-a0190c0dfb66/movies/fd46e300deb387ba448cb3ce074ea409f4bb467ce628ca2ad523260abadee887.mp4",
+    "contentType": "video/mp4"
+   },
+   "bannerArt": {
+    "largeUrl": "https://images.manticoreusercontent.com/e71c2d38-57ed-451d-8027-a0190c0dfb66/banners/a89c2833fa00ef447c5ab11635a7ad6ffab8512cec6f280b9d6594ba46b14da7-3840.webp",
+    "smallUrl": "https://images.manticoreusercontent.com/e71c2d38-57ed-451d-8027-a0190c0dfb66/banners/f34288a50356fe1d1135b65df972a8ba8bf853fda4db0e3c140c83435d758b21-1280.webp"
+   },
+   "titleLogo": {
+    "url": "https://images.manticoreusercontent.com/e71c2d38-57ed-451d-8027-a0190c0dfb66/logos/3db5187a23d1454b9097a7991a89704306636afe87eb5b9660d160c09f4582a5-1008.webp",
+    "width": 1008,
+    "height": 1024
+   },
+   "platforms": {
+    "entries": [
+     {
+      "platform": "PLATFORM_PC",
+      "support": "PLATFORM_SUPPORT_SUPPORTED"
+     },
+     {
+      "platform": "PLATFORM_MOBILE",
+      "support": "PLATFORM_SUPPORT_SUPPORTED"
+     },
+     {
+      "platform": "PLATFORM_CONTROLLER",
+      "support": "PLATFORM_SUPPORT_NOT_SUPPORTED"
+     },
+     {
+      "platform": "PLATFORM_VR",
+      "support": "PLATFORM_SUPPORT_NOT_SUPPORTED"
+     }
+    ],
+    "mobileOrientation": "MOBILE_ORIENTATION_LANDSCAPE"
+   },
+   "multiplayerModes": {
+    "modes": [
+     "MULTIPLAYER_MODE_SINGLE_PLAYER"
+    ]
+   },
+   "badgePlacement": {}
+  },
+  {
+   "listingId": "c4cc6371-c991-478a-9769-0b15d875ffba",
+   "kind": "LISTING_KIND_GAME",
+   "creator": {
+    "accountId": "d0446f40-380c-4d21-b262-570751985c28",
+    "displayName": "espike",
+    "discriminator": "core",
+    "profilePictureUrl": "https://images.manticoreusercontent.com/avatars/edd4a4db48ee8f4977d6e6bcebc9fa07544fbcfa2a73cae0aeeedfebc9314ecd.png"
+   },
+   "title": "SPACEFIGHTER 1.0",
+   "description": "Strap into an F-9 Lancer, launch from the tube, and keep your carrier alive.\n\nStory\nChoose your side: the Colonial Defense Forces or the United Federation of Colonies. Each side has its own campaign progress.\nStart in Flight School with your squadron lead, then defend the carrier against waves of bombers, escorts and aces.\n\nQuickplay\nMissions: Carrier Defense or Dogfight. Tune the waves, escorts, aces and score to win.\nFlight Practice: Flight School, Free Flight, and an Agility Course with a best time to beat.\n\nMultiplayer\nHost a room for up to 5 pilots. Fly Carrier Defense together, or pick teams for a Dogfight.\nShare an invite link: friends who click it go straight into your room, and the host lets them in.\n\nPlaying on Harmony\nOpen Friends & Chat from the pause menu or the multiplayer room.\nYour progress and records are saved to your Harmony account.\n\nAlso in 1.0\nA kill cam, plus a debrief that freezes on your last kill. Orbit it, then open Photo Mode to frame the shot and save it.\nPlay with keyboard and mouse, a controller, or touch (landscape on phones and tablets).\n\nNOTE: This game in designed as a desktop cockpit experience first, iPad chase view experience second. Phone support is best effort.",
+   "thumbnail": {
+    "largeUrl": "https://images.manticoreusercontent.com/c4cc6371-c991-478a-9769-0b15d875ffba/thumbs/361950c4caaeaa9479350569d56e2c78ede8a31a82ea6a4de152fcf991c35f9e-640.webp",
+    "smallUrl": "https://images.manticoreusercontent.com/c4cc6371-c991-478a-9769-0b15d875ffba/thumbs/68517c0b5c2ad5cb7e8becc23faf7c0be106e34ae6048f7060b03ae270564789-320.webp"
+   },
+   "favoriteCount": "2",
+   "firstPublishedAt": "2026-10-29T04:09:17.132264Z",
+   "lastPublishedAt": "2026-11-26T20:22:57.130899Z",
+   "harmony": "HARMONY_INTEGRATION_BUILT_IN",
+   "features": [
+    "FEATURE_CHAT"
+   ],
+   "tags": [
+    "genre.action",
+    "genre.arcade",
+    "genre.simulation"
+   ],
+   "feedbackEnabled": true,
+   "previewMovie": {
+    "url": "https://images.manticoreusercontent.com/c4cc6371-c991-478a-9769-0b15d875ffba/movies/2bd33a639c70ac7d5982c7ba97adea2831df0636717cf7a06d03db3e4679526b.mp4",
+    "contentType": "video/mp4"
+   },
+   "bannerArt": {
+    "largeUrl": "https://images.manticoreusercontent.com/c4cc6371-c991-478a-9769-0b15d875ffba/banners/b48401f8b63bb770c800470b4e05983ba6a1f174c50bfb604908804e17fc1bb8-3840.webp",
+    "smallUrl": "https://images.manticoreusercontent.com/c4cc6371-c991-478a-9769-0b15d875ffba/banners/b27e605ed7c010b6f92cbcc88ce5fb3eb666ccc569b534cd54682b8522a19726-1280.webp"
+   },
+   "titleLogo": {
+    "url": "https://images.manticoreusercontent.com/c4cc6371-c991-478a-9769-0b15d875ffba/logos/029facaff49a5253c4847fbc9af2b839c26a6e3c3bafcf7cc957dab355f8f01e-1024.webp",
+    "width": 1024,
+    "height": 1024
+   },
+   "platforms": {
+    "entries": [
+     {
+      "platform": "PLATFORM_PC",
+      "support": "PLATFORM_SUPPORT_SUPPORTED"
+     },
+     {
+      "platform": "PLATFORM_MOBILE",
+      "support": "PLATFORM_SUPPORT_SUPPORTED"
+     },
+     {
+      "platform": "PLATFORM_CONTROLLER",
+      "support": "PLATFORM_SUPPORT_SUPPORTED"
+     },
+     {
+      "platform": "PLATFORM_VR",
+      "support": "PLATFORM_SUPPORT_NOT_SUPPORTED"
+     }
+    ],
+    "mobileOrientation": "MOBILE_ORIENTATION_LANDSCAPE"
+   },
+   "multiplayerModes": {
+    "modes": [
+     "MULTIPLAYER_MODE_SINGLE_PLAYER",
+     "MULTIPLAYER_MODE_ONLINE_MULTIPLAYER",
+     "MULTIPLAYER_MODE_CO_OP"
+    ]
+   },
+   "cardArt": {
+    "largeUrl": "https://images.manticoreusercontent.com/c4cc6371-c991-478a-9769-0b15d875ffba/cards/6b226fe09c4f8962a29f3d793dc4c32bea3e399cab7e40740a00d63446c09c1f-1024.webp",
+    "smallUrl": "https://images.manticoreusercontent.com/c4cc6371-c991-478a-9769-0b15d875ffba/cards/226ef36a40fd34169ec0d637f909e357cdc6ee881cc80b573410e14076fa585d-512.webp",
+    "width": 1024,
+    "height": 1024
+   },
+   "badgePlacement": {}
+  }
+ ],
+ "playCountsHidden": true
+}

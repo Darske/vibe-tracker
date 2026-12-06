@@ -17,6 +17,8 @@ Research done from a cloud sandbox with `curl` and headless Chromium at ≤1 req
 | Wavedash | aggregator | Convex HTTP API (no auth) | allowed | ✗ | ✗ | ✅ but only top ~12 "trending" | ✗ | ✗ | website only | no | **Adapter #7** — placements + CCU (trending set) + comments; no `new` list |
 | Playgama | aggregator | HTML with embedded `window.__query` state | `/api/` disallowed; pages allowed | ✗ (only aggregated AI index) | weekly leaderboard `totalPlayers` | ✗ | ✅ `rating.count` | ✗ | store links only | no | **Adapter #8** — placements, votes, 7-day leaderboard players (1 page fetch per game) |
 | Playgama AI | aggregator | static Astro HTML of `playgama.ai/play` (+ `/play/<id>`) | no Disallow on playgama.ai; `developer.playgama.com/api` disallowed | ✅ all-time (exact on game page) + **own 24h** `data-top-plays24h` | ✗ | ✗ | ✅ Most Liked cards only (rounded ≥1k) | ✗ | ✗ (no creator shown) | no | **Adapter #9** — plays, plays 24h, likes, AI agent per game |
+| OpenGame | creation | server-rendered HTML: `/sitemap.xml`, `/games`, `/g/<id>` (JSON-LD + RSC data) | `/g/`, `/@`, `/games` allowed; `/api/`, `/studio` disallowed | ✅ `plays` per game page | ✗ | ✗ | ✗ (`likeCount` null) | ✗ | ✗ | no | **Adapter #14** (Nov 30) — plays, genre, publish date, creator handle |
+| Harmony | creation | public Connect API `api.playharmony.ai` (POST JSON) | no robots.txt on either host | ✗ hidden by the site (`playCountsHidden`) | ✗ | ✗ | ✅ `favoriteCount` | ✗ | ✗ | no | **Adapter #15** (Nov 30) — rankings (most played, hot, trending, newest), favourites |
 
 Coverage of the "expected metrics" column in the brief: plays are public on 6 of 8 (not Wavedash, not Playgama); concurrent players on 4 (Tesana, Spawn, Bitmagic, Wavedash-top-12); unique players on 2 (Tesana, Remix); remixes on 3 (Rosebud, Tesana, Astrocade). **No platform exposes creator X/YouTube/TikTok/Discord links as structured fields** — only Tesana has the fields (empty so far), Bitmagic/Wavedash have a website field. Outreach links will have to come from bios or manual entry.
 
@@ -139,6 +141,30 @@ Coverage of the "expected metrics" column in the brief: plays are public on 6 of
 - **Verdict:** adapter #9 (`playgama_ai`): placements on the four main tabs, exact all-time plays via one `GET /play/<id>` per tracked game (≈200 requests ≈ 3.5 min per run at 1 r/s; `game_pages: false` in sources.yaml falls back to the rounded card figure), 24h plays and AI agent from the cards. No creators exist on the site (`fetch_creator` → None). Per-agent tabs (`claude24h`, `codex24h`, `cursor24h`) and `playtime` can be added to `lists` without code changes.
 
 ---
+
+## OpenGame — https://opengame.io (creation) — added Nov 30, 2026
+
+- Next.js site, pages rendered on the server; no login needed. robots.txt allows `/g/`, `/@handle` and `/games` and
+  disallows `/api/`, `/studio`, `/log` and analytics pages (never touched). Terms forbid collecting private data and
+  evading rate limits: we read public pages only, at 1 request/second.
+- `/sitemap.xml` lists every game (`/g/<publicId>`, 362 on Nov 30) and creator (`/@handle`, 300) → catalogue and totals.
+- `/g/<publicId>`: JSON-LD `VideoGame` (name, genre, datePublished, image) and the play counter `"plays":N` in the
+  React data; the creator handle from the page's "by @handle" line (JSON-LD `author` can be the publisher).
+  `likeCount` is null for every game so far.
+- `/games` shows ~14 featured games (stored as the `featured` list). The "Most played" grid loads through `/api/`
+  (disallowed), so ranks come from plays like other platforms. Each game page is fetched every 12 hours.
+- Releases: counted from the tracked games' publish dates (the scrape covers the whole sitemap).
+
+## Harmony — https://playharmony.ai (creation) — added Nov 30, 2026
+
+- Web games from the Manticore community; launched Oct 25, 2026. Single-page app over a public Connect API
+  (`POST https://api.playharmony.ai/ugs.showcase.v1.ShowcaseService/<Method>`, JSON, no auth). No robots.txt on either host.
+- `BrowseListings` (sorts most played, hot, newest, recently updated; 100 per page) and `GetHomePage` (featured,
+  trending) return listing id, title, creator, favourites, first/last publish dates and tags.
+- **Play counts are hidden by Harmony** (`playCountsHidden: true`; listings omit `playCount`). We do not try to get
+  them. Tracked instead: list positions (most played = the site's own plays order, without numbers), favourites,
+  catalogue size (118 games, 23 creators on Nov 30). `GetActivity` (recent game starts) was empty, so it is unused.
+- Releases: counted from `firstPublishedAt` of every game (the newest list is walked to the end every 6 hours).
 
 ## Implementation notes added at milestone 2 (Oct 31)
 
