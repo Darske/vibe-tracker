@@ -262,3 +262,26 @@ def test_link_kind():
     assert _link_kind("https://www.twitter.com/a") == "x"
     assert _link_kind("https://discord.gg/abc") == "discord"
     assert _link_kind("https://whitethorngames.com/") == "website"
+
+
+def test_comment_counts_behind_login_are_skipped_not_fatal():
+    """Dec 2026: Wavedash answers 'Not authenticated' for comment counts; the snapshot keeps everything else."""
+    from datetime import datetime, timezone
+
+    from tracker.models import GameRef
+    from tracker.sources.wavedash import ConvexError, Wavedash
+
+    a = Wavedash(None, {"name": "wavedash"})
+    calls = []
+
+    def q(fn, args=None):
+        calls.append(fn)
+        raise ConvexError("wavedash: x → error: 'Server Error' {'code': 'unauthorized', 'message': 'Not authenticated'}")
+
+    a._q = q
+    obj = {"_id": "g1", "title": "T", "productionGameCloudId": "c1", "organization": {"slug": "o"}}
+    ref = GameRef(source="wavedash", external_id="g1", url="u")
+    now = datetime.now(timezone.utc)
+    s1, s2 = a._snapshot(ref, obj, now), a._snapshot(ref, obj, now)
+    assert s1.comments is None and s1.title == "T" and s2.comments is None
+    assert len(calls) == 1  # not asked again in the same run

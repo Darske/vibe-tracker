@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import base64
 import functools
+import zlib
 from datetime import datetime, timezone
 from html import escape
 from pathlib import Path
@@ -41,6 +42,24 @@ div[data-testid="stVerticalBlockBorderWrapper"] {{ background: var(--surface); b
 .vt-chip.icon {{ padding:2px; }}
 .vt-chip.icon img {{ width:18px; height:18px; }}
 .vt-chip.out {{ opacity:.45; background: transparent; text-decoration: line-through; text-decoration-color: rgba(255,255,255,.35); }}
+.vt-chip.link {{ text-decoration:none; color: var(--ink); font-size:.86rem; padding:4px 11px 4px 4px; }}
+.vt-chip.link img {{ width:20px; height:20px; }}
+.vt-chip.link:hover {{ border-color: var(--accent); color: var(--accent); }}
+/* logo toggles under chart titles (ui.sites with key): small pills; switched-off ones faded and struck through */
+/* single-choice controls (period, metric, chart style) stay on one line: Streamlit sizes them before fonts and logo
+   images finish loading, and the measured width can come out a pixel short, which wrapped the last option */
+.stElementContainer:not([class*="st-key-vtsites_"]) [data-testid="stButtonGroup"] > div {{ flex-wrap: nowrap; }}
+.stElementContainer:not([class*="st-key-vtsites_"]) [data-testid="stButtonGroup"] button {{ flex-shrink: 0; }}
+[class*="st-key-vtsites_"][class*="_row"] {{ margin: 2px 0 8px 0; row-gap: 6px; }}
+[class*="st-key-vtsites_"] .vt-sites {{ margin:0; }}
+[class*="st-key-vtsites_"][class*="_row"] > div:has([data-testid="stButtonGroup"]) {{ flex: 1 1 auto; width: auto !important; min-width: 0; }}
+[class*="st-key-vtsites_"] [data-testid="stButtonGroup"] > div {{ flex-wrap: wrap; justify-content: flex-start; }}
+[class*="st-key-vtsites_"] [data-testid^="stBaseButton-pills"] {{ flex: 0 0 auto !important; width: auto !important; max-width: none; }}
+[class*="st-key-vtsites_"] [data-testid="stMarkdownContainer"] {{ margin-bottom:0 !important; }}
+[class*="st-key-vtsites_"] [data-testid^="stBaseButton-pills"] {{ min-height:24px !important; height:auto; padding:1px 9px 1px 4px !important; }}
+[class*="st-key-vtsites_"] [data-testid^="stBaseButton-pills"] p {{ font-size:.8rem !important; }}
+[class*="st-key-vtsites_"] [data-testid^="stBaseButton-pills"] img {{ height:16px !important; width:16px; border-radius:4px; }}
+[class*="st-key-vtsites_"] [data-testid="stBaseButton-pills"] {{ opacity:.5; text-decoration: line-through; }}
 .vt-logo {{ width:22px; height:22px; border-radius:5px; vertical-align:-4px; margin-right:6px; }}
 .vt-logo-sm {{ width:16px; height:16px; border-radius:4px; vertical-align:-3px; margin-right:5px; }}
 .vt-logo-lg {{ width:34px; height:34px; border-radius:8px; vertical-align:-5px; margin-right:10px; }}
@@ -110,25 +129,59 @@ def _chip(source: str, label: str, out: bool = False, why: str | None = None, co
     return f"<span class='{cls}' title='{tip}'>{img}{text}</span>"
 
 
-def sites(included, names: dict, excluded: dict | None = None, label: str = "Includes", compact: bool = False) -> None:
+def sites(included, names: dict, excluded: dict | None = None, label: str = "Includes", compact: bool = False,
+          key: str | None = None) -> list[str]:
     """The row of platform logos right under a chart title: which sites the chart covers and, faded and struck
-    through, which selected sites it leaves out (hover a faded chip for the reason). `included` is an iterable of
-    source keys, `excluded` maps source key -> reason. compact=True shows the left-out platforms as logos only (name on hover) for narrow cards."""
+    through, which selected sites it leaves out (the reason is written next to them). `included` is an iterable of
+    source keys, `excluded` maps source key -> reason. compact=True shows the left-out platforms as logos only (name
+    on hover) for narrow cards.
+
+    With `key`, the included logos are toggles: tapping one hides that platform from this chart only (tap again to
+    bring it back). Returns the platforms still switched on, in `included` order; without `key`, all of `included`."""
     inc = list(dict.fromkeys(included))
     exc = {k: v for k, v in (excluded or {}).items() if k not in inc}
     if not inc and not exc:
-        return
-    parts = [f"<span class='k'>{escape(label)}</span>"] + [_chip(s, names.get(s, s)) for s in inc]
-    if not inc:
-        parts.append("<span class='vt-chip out' style='text-decoration:none'>none in this range</span>")
+        return inc
     groups: dict[str, list[str]] = {}
     for s_, r in exc.items():  # one labelled group per reason, so it reads without hovering (phones)
         groups.setdefault(r, []).append(s_)
+    out_parts = []
     for i, (r, srcs) in enumerate(groups.items()):
         head = (f"Not included ({r})" if i == 0 else f"({r})")
-        parts.append(f"<span class='k out'>{escape(head)}</span>")
-        parts += [_chip(s_, names.get(s_, s_), out=True, why=r, compact=compact) for s_ in srcs]
-    st.markdown(f"<div class='vt-sites'>{''.join(parts)}</div>", unsafe_allow_html=True)
+        out_parts.append(f"<span class='k out'>{escape(head)}</span>")
+        out_parts += [_chip(s_, names.get(s_, s_), out=True, why=r, compact=compact) for s_ in srcs]
+    if key is None or not inc:
+        parts = [f"<span class='k'>{escape(label)}</span>"] + [_chip(s, names.get(s, s)) for s in inc]
+        if not inc:
+            parts.append("<span class='vt-chip out' style='text-decoration:none'>none in this range</span>")
+        st.markdown(f"<div class='vt-sites'>{''.join(parts + out_parts)}</div>", unsafe_allow_html=True)
+        return inc
+    # Widget id changes with the set of platforms on offer, so a new selection in the sidebar starts with all on
+    wkey = f"vtsites_{key}_{zlib.crc32(','.join(inc).encode()):x}"
+
+    def _label(s: str) -> str:
+        uri = logo_uri(s)
+        return (f"![]({uri}) " if uri else "") + names.get(s, s).replace("[", "(").replace("]", ")")
+
+    with st.container(horizontal=True, gap="small", vertical_alignment="center", key=f"{wkey}_row"):
+        st.markdown(f"<div class='vt-sites' title='Tap a platform to hide it from this chart; tap again to bring it back'>"
+                    f"<span class='k'>{escape(label)}</span></div>", unsafe_allow_html=True, width="content")
+        on = st.pills(label, inc, selection_mode="multi", default=inc, format_func=_label, key=wkey,
+                      label_visibility="collapsed", width="stretch")
+        if out_parts:
+            st.markdown(f"<div class='vt-sites'>{''.join(out_parts)}</div>", unsafe_allow_html=True, width="content")
+    on = [s for s in inc if s in set(on or [])]
+    if not on:
+        st.caption("All platforms are hidden from this chart. Tap a logo above to bring one back.")
+    return on
+
+
+def platform_links(sources, names: dict, label: str = "Open a platform") -> None:
+    """A row of platform logos, each one a link to that platform's own page (top games, trends)."""
+    chips = "".join(f"<a class='vt-chip link' href='platform?platform={s}' target='_self'>"
+                    + (f"<img src='{logo_uri(s)}' alt=''/>" if logo_uri(s) else "") + f"{escape(names.get(s, s))}</a>"
+                    for s in dict.fromkeys(sources))
+    st.markdown(f"<div class='vt-sites'><span class='k'>{escape(label)}</span>{chips}</div>", unsafe_allow_html=True)
 
 
 def inject_css() -> None:

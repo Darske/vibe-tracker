@@ -115,6 +115,7 @@ class Wavedash(SourceAdapter):
         self._players_now: dict[str, int] = {}  # _id -> concurrent players, trending set of this run only
         self._trending_loaded = False
         self._feed_pages: list[dict] | None = None  # full walk, cached per run (shared by featured/catalog)
+        self._comments_need_login = False  # Wavedash answers "Not authenticated" for comment counts (Dec 2026)
 
     # -------------------------------------------------------------- transport
     def _call(self, kind: str, fn: str, args: dict):
@@ -301,8 +302,16 @@ class Wavedash(SourceAdapter):
 
         comments = None
         cloud_id = obj.get("productionGameCloudId")
-        if isinstance(cloud_id, str) and cloud_id:
-            comments = _as_int(self._q(FN_COMMENTS, {"gameCloudId": cloud_id}))
+        if isinstance(cloud_id, str) and cloud_id and not self._comments_need_login:
+            try:
+                comments = _as_int(self._q(FN_COMMENTS, {"gameCloudId": cloud_id}))
+            except ConvexError as e:
+                # Since Dec 2026 Wavedash answers 'Not authenticated' for comment counts. We don't sign in: the count is
+                # left empty (unknown, not 0) and not asked again this run; everything else is still collected.
+                if "unauthorized" not in str(e) and "Not authenticated" not in str(e):
+                    raise
+                self._comments_need_login = True
+                log.warning("wavedash: comment counts now need a login; skipping them")
 
         # CCU is published for the trending set only. Absent from it = unknown, never 0.
         players_now = self._players_now.get(ref.external_id) if self._trending_loaded else None

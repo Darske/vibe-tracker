@@ -25,6 +25,7 @@ f = range_bar(f)
 days = f.window_days
 colors = color_map(list(f.sources["name"]))
 names = f.names
+ui.platform_links([x for x in f.sources["name"] if x in f.selected], names)
 
 pdaily = q.platform_daily()
 now = q.platform_now()
@@ -81,18 +82,28 @@ def why_out(x, why: str, capable=None) -> str:
     return "no data in this range" if capable is not None and x in capable else why
 
 
-def sites_of(df, col="source", why="no data for this list", capable=None, compact=True):
-    """Logo row for a board built from `df`: platforms that actually appear in it vs the other selected ones."""
+def sites_of(df, key: str, col="source", why="no data for this list", capable=None, compact=True):
+    """Logo toggles for a board built from `df`: platforms that actually appear in it vs the other selected ones.
+    Returns `df` without the platforms switched off in this board."""
     have = set(df[col]) if df is not None and len(df) and col in df else set()
-    ui.sites([x for x in SEL if x in have], names, {x: why_out(x, why, capable) for x in SEL if x not in have}, compact=compact)
+    on = ui.sites([x for x in SEL if x in have], names, {x: why_out(x, why, capable) for x in SEL if x not in have},
+                  compact=compact, key=key)
+    return df[df[col].isin(on)] if have else df
+
+
+def only(df, on, col="source"):
+    return df[df[col].isin(on)]
 
 
 # ================================================================== hero
 if daily_mode:
-    per_day = win.groupby("day")["plays_delta_top100"].sum(min_count=1).dropna().sort_index()
-    all_days = pdaily.groupby("day")["plays_delta_top100"].sum(min_count=1).dropna()
     with st.container(border=True):
-        c1, c2 = st.columns(2)
+        head = st.container()
+        on = ui.sites(HAS_PLAYS, names, NO_PLAYS, key="hero_plays")
+        w_on = only(win, on)
+        per_day = w_on.groupby("day")["plays_delta_top100"].sum(min_count=1).dropna().sort_index()
+        all_days = only(pdaily, on).groupby("day")["plays_delta_top100"].sum(min_count=1).dropna()
+        c1, c2 = head.columns(2)
         with c1:
             ui.eyebrow("Daily plays", "🔥")
             if latest_day is not None and latest_day in per_day.index:
@@ -105,12 +116,11 @@ if daily_mode:
                 ui.hero(full(all_days.max()), f"{pd.Timestamp(all_days.idxmax()):%b %-d}", white=True)
             else:
                 ui.hero("—", None, white=True)
-        ui.sites(HAS_PLAYS, names, NO_PLAYS)
         if len(per_day) < 2:
             st.caption("Not enough days of history in this range yet.")
         else:
             if stacked:
-                by_platform_chart(win, "plays_delta_top100", "plays", key="hero_plays_bars")
+                by_platform_chart(w_on, "plays_delta_top100", "plays", key="hero_plays_bars")
             else:
                 fig = add_daily(go.Figure(), per_day.index, per_day.values, ACCENT)
                 fig.update_layout(height=300, margin=dict(t=16), xaxis=time_axis(f.window_days), yaxis=dict(rangemode="tozero"))
@@ -121,7 +131,6 @@ if daily_mode:
     # ---------------------------------------------------------- activity index (comparable across platforms)
     hist = closed_days(pdaily.dropna(subset=["plays_delta_top100"]))
     hist = hist.rename(columns={"plays_delta_top100": "plays"})[["day", "source", "plays"]]
-    sm = smooth(hist)
     idx_start = min(f.window_start, today_utc() - timedelta(days=28))
     with st.container(border=True):
         h1, h2 = st.columns([3, 2])
@@ -130,7 +139,8 @@ if daily_mode:
         with h2:
             per_plat = st.toggle("Show each platform", value=False, key="idx_per_platform")
         _hist_srcs = set(hist["source"])
-        ui.sites([x for x in SEL if x in _hist_srcs], names, {x: "no play counter" for x in SEL if x not in _hist_srcs})
+        _on = ui.sites([x for x in SEL if x in _hist_srcs], names, {x: "no play counter" for x in SEL if x not in _hist_srcs}, key="activity")
+        sm = smooth(only(hist, _on))
         comp = rebase(composite(sm)[["volume", "momentum"]], idx_start) if not sm.empty else pd.DataFrame()
         if comp.empty or len(comp.dropna(how="all")) < 2:
             st.caption("Needs about a week of finished days before the index can be drawn.")
@@ -159,12 +169,14 @@ if daily_mode:
                    "count plays differently can be combined. Volume = total plays across platforms (big platforms weigh more). "
                    "Momentum = the typical platform's change (every platform weighs the same). Platforms joining later are linked in without a jump.")
 else:
-    ccu = q.ccu_now(f.selected)
-    peaks_all = pdaily.dropna(subset=["ccu_peak_top100"])
-    peak_by_day = peaks_all.groupby("day")["ccu_peak_top100"].sum().sort_index()
-    peak_win = peak_by_day[peak_by_day.index >= f.window_start]
     with st.container(border=True):
-        c1, c2 = st.columns(2)
+        head = st.container()
+        on = ui.sites(HAS_CCU, names, NO_CCU, key="hero_ccu")
+        ccu = q.ccu_now(tuple(on)) if on else {}
+        peaks_all = only(pdaily, on).dropna(subset=["ccu_peak_top100"])
+        peak_by_day = peaks_all.groupby("day")["ccu_peak_top100"].sum().sort_index()
+        peak_win = peak_by_day[peak_by_day.index >= f.window_start]
+        c1, c2 = head.columns(2)
         with c1:
             ui.eyebrow("Players right now", "🔥")
             ui.hero(full(ccu.get("players_now")), ui.ago(ccu.get("updated_at")))
@@ -174,12 +186,11 @@ else:
                 ui.hero(full(peak_by_day.max()), f"{pd.Timestamp(peak_by_day.idxmax()):%b %-d}", white=True)
             else:
                 ui.hero("—", None, white=True)
-        ui.sites(HAS_CCU, names, NO_CCU)
         if len(peak_win) < 2:
             st.caption("Not enough days in this range yet.")
         else:
             if stacked:
-                by_platform_chart(win, "ccu_peak_top100", "players (daily peak)", key="hero_ccu_bars")
+                by_platform_chart(only(win, on), "ccu_peak_top100", "players (daily peak)", key="hero_ccu_bars")
             else:
                 fig = add_daily(go.Figure(), peak_win.index, peak_win.values, ACCENT, unit="players (daily peak)")
                 fig.update_layout(height=300, margin=dict(t=16), xaxis=time_axis(f.window_days), yaxis=dict(rangemode="tozero"))
@@ -193,8 +204,8 @@ with c1, st.container(border=True):
     palette = GAME_TONES
     if daily_mode:
         ui.eyebrow("Top game by daily plays", "🏆")
-        ui.sites(HAS_PLAYS, names, NO_PLAYS, compact=True)
-        top_games = q.top_games_day(f.selected, latest_day, 5) if latest_day is not None else pd.DataFrame()
+        on = ui.sites(HAS_PLAYS, names, NO_PLAYS, compact=True, key="top_game_plays")
+        top_games = q.top_games_day(tuple(on), latest_day, 5) if latest_day is not None and on else pd.DataFrame()
         if top_games.empty:
             st.caption("No measured day yet.")
         else:
@@ -216,8 +227,8 @@ with c1, st.container(border=True):
                 nav("games", by="Plays")
     else:
         ui.eyebrow("Top game right now", "🏆")
-        ui.sites(HAS_CCU, names, NO_CCU, compact=True)
-        top_games = q.top_games_now(f.selected, 5)
+        on = ui.sites(HAS_CCU, names, NO_CCU, compact=True, key="top_game_ccu")
+        top_games = q.top_games_now(tuple(on), 5) if on else pd.DataFrame()
         if top_games.empty:
             st.caption("No live counts yet.")
         else:
@@ -243,14 +254,14 @@ with c1, st.container(border=True):
 with c2, st.container(border=True):
     if daily_mode:
         ui.eyebrow("Top platform by daily plays", "🏆")
-        ui.sites(HAS_PLAYS, names, NO_PLAYS, compact=True)
-        today_rows = pdaily[pdaily["day"] == latest_day].dropna(subset=["plays_delta_top100"]).sort_values("plays_delta_top100", ascending=False) if latest_day is not None else pd.DataFrame()
+        on = ui.sites(HAS_PLAYS, names, NO_PLAYS, compact=True, key="top_platform_plays")
+        today_rows = only(pdaily, on)[only(pdaily, on)["day"] == latest_day].dropna(subset=["plays_delta_top100"]).sort_values("plays_delta_top100", ascending=False) if latest_day is not None else pd.DataFrame()
         if today_rows.empty:
             st.caption("No measured day yet.")
         else:
             p0 = today_rows.iloc[0]
             st.markdown(f"<p class='vt-hero'>{plat_link(p0['source'])}</p><div class='vt-sub'>{full(p0['plays_delta_top100'])} plays on {pd.Timestamp(latest_day):%b %-d} across its tracked top 100</div>", unsafe_allow_html=True)
-            order = [s_ for s_ in f.sources["name"] if s_ in set(win.dropna(subset=["plays_delta_top100"])["source"])]
+            order = [s_ for s_ in f.sources["name"] if s_ in set(win.dropna(subset=["plays_delta_top100"])["source"]) and s_ in on]
             ui.legend_dots([(names.get(s_, s_), colors[s_]) for s_ in order])
             if win["day"].nunique() < 2:
                 st.caption("Not enough days in this range to draw a line yet.")
@@ -267,14 +278,14 @@ with c2, st.container(border=True):
             st.caption("Tap a platform to see its top games by total plays.")
     else:
         ui.eyebrow("Top platform right now", "🏆")
-        ui.sites(HAS_CCU, names, NO_CCU, compact=True)
-        latest = q.ccu_latest_by_platform(f.selected).sort_values("players", ascending=False)
+        on = ui.sites(HAS_CCU, names, NO_CCU, compact=True, key="top_platform_ccu")
+        latest = q.ccu_latest_by_platform(tuple(on)).sort_values("players", ascending=False) if on else pd.DataFrame()
         if latest.empty:
             st.caption("No live counts yet.")
         else:
             p0 = latest.iloc[0]
             st.markdown(f"<p class='vt-hero'>{plat_link(p0['source'])}</p><div class='vt-sub'>{full(p0['players'])} players online across its tracked games</div>", unsafe_allow_html=True)
-            pw = win.dropna(subset=["ccu_peak_top100"])
+            pw = only(win, on).dropna(subset=["ccu_peak_top100"])
             order = [s_ for s_ in f.sources["name"] if s_ in set(pw["source"])]
             ui.legend_dots([(names.get(s_, s_), colors[s_]) for s_ in order])
             if pw["day"].nunique() >= 2:
@@ -317,7 +328,7 @@ p1, p2, p3 = st.columns(3)
 with p1, st.container(border=True):
     ui.eyebrow("Trending today", "🔥"); ui.title("Top moving games")
     _mv = games.dropna(subset=["rank_change"])
-    sites_of(_mv, why="no rank history yet")
+    _mv = sites_of(_mv, "panel_movers", why="no rank history yet")
     mv = _mv.sort_values("rank_change", ascending=False).head(5)
     ui.ranked_list(rows_for(mv, "rank_change"), "value", "rank")
     if st.button("Explore list", key="ex_movers", width='stretch'):
@@ -325,7 +336,7 @@ with p1, st.container(border=True):
 with p2, st.container(border=True):
     ui.eyebrow("Trending today", "🔥"); ui.title("New and rising")
     _nr = games[(pd.to_datetime(games["first_seen"]).dt.date >= today_utc() - timedelta(days=7)) & games["plays_window"].notna()]
-    sites_of(_nr, why="no new games with plays this week")
+    _nr = sites_of(_nr, "panel_new", why="no new games with plays this week")
     nr = _nr.sort_values("plays_window", ascending=False).head(5)
     ui.ranked_list(rows_for(nr, "plays_window"), "value", "num")
     if st.button("Explore list", key="ex_new", width='stretch'):
@@ -333,7 +344,7 @@ with p2, st.container(border=True):
 with p3, st.container(border=True):
     ui.eyebrow("Leaderboard", "🏆"); ui.title(f"Top by plays, {f.window}")
     _tp = games.dropna(subset=["plays_window"])
-    sites_of(_tp, why="no play counter", capable=_plays_srcs)
+    _tp = sites_of(_tp, "panel_top", why="no play counter", capable=_plays_srcs)
     tp = _tp.sort_values("plays_window", ascending=False).head(5)
     ui.ranked_list(rows_for(tp, "plays_window"), "value", "plain")
     if st.button("Explore list", key="ex_top", width='stretch'):
@@ -343,7 +354,7 @@ p4, p5 = st.columns(2)
 with p4, st.container(border=True):
     ui.eyebrow("Leaderboard", "🏆"); ui.title("Best liked (≥1k plays)")
     _bl = games.dropna(subset=["likes_per_k"])
-    sites_of(_bl, why="no likes or plays to compare")
+    _bl = sites_of(_bl, "panel_liked", why="no likes or plays to compare")
     bl = _bl.sort_values("likes_per_k", ascending=False).head(5)
     ui.ranked_list(rows_for(bl, "likes_per_k"), "value", "plain", value_suffix=" /1k")
     if st.button("Explore list", key="ex_liked", width='stretch'):
@@ -352,7 +363,7 @@ with p5, st.container(border=True):
     ui.eyebrow("Leaderboard", "🏆"); ui.title("Top creators by plays")
     _cr = q.creators_window(f.window_start, f.selected)
     _cr = _cr.dropna(subset=["plays_window"]) if "plays_window" in _cr else _cr
-    sites_of(_cr, why="no play counter", capable=_plays_srcs)
+    _cr = sites_of(_cr, "panel_creators", why="no play counter", capable=_plays_srcs)
     cr = _cr.sort_values("plays_window", ascending=False).head(5)
     ui.ranked_list(ui.creator_rows(cr, "plays_window"), "value", "plain", rank_key=None)
     if st.button("Explore list", key="ex_creators", width='stretch'):
@@ -360,7 +371,7 @@ with p5, st.container(border=True):
 
 # ================================================================== platform table
 ui.title("Platforms")
-ui.sites(SEL, names)
+_on_table = ui.sites(SEL, names, key="platform_table")
 METRICS = {
     "Daily plays (top 100)": "plays_delta_top100", "Peak concurrent players (top 100)": "ccu_peak_top100",
     "Average concurrent players (top 100)": "ccu_avg_top100", "New games / day": "games_new",
@@ -372,7 +383,7 @@ col = METRICS[metric]
 rows = []
 cohort_of = dict(zip(f.sources["name"], f.sources["cohort"]))
 aic = q.ai_disclosure_counts().set_index("source")
-for src, g in pdaily.groupby("source"):
+for src, g in only(pdaily, _on_table).groupby("source"):
     g = g.sort_values("day"); gw = win[win["source"] == src]; gw_closed = closed_days(gw)
     last7 = g[g["day"] > today_utc() - timedelta(days=7)]
     prev7 = g[(g["day"] <= today_utc() - timedelta(days=7)) & (g["day"] > today_utc() - timedelta(days=14))]
@@ -398,41 +409,43 @@ for src, g in pdaily.groupby("source"):
         "Label": label_for(f, src, "players_now" if "concurrent" in metric else "plays", ""),
     })
 table = pd.DataFrame(rows)
-if table.empty:
+if table.empty and not SEL:
     st.info("No platforms selected.")
     st.stop()
-table = table.sort_values(col, ascending=False, na_position="last").reset_index(drop=True)
-table.insert(0, "#", range(1, len(table) + 1))
-LABELS = {"plays_lifetime": "Lifetime plays", "plays_per_day": "Plays / day", "plays_delta_top100": f"Plays {f.window}",
-          "ccu_peak_top100": f"Peak players {f.window}", "ccu_avg_top100": "Avg players", "games_new": "New games/day",
-          "creators_active": "Active creators", "growth_7d": "Growth 7d", "likes_per_k": "Likes / 1k plays", "median_likes_per_k": "Median likes / 1k"}
-disp = table.rename(columns=LABELS)
-for c_ in ("Lifetime plays", "Plays / day", f"Plays {f.window}", f"Peak players {f.window}"):
-    disp[c_] = disp[c_].map(abbrev)
-disp["Avg players"] = disp["Avg players"].map(lambda v: "—" if pd.isna(v) else f"{v:.0f}")
-disp["New games/day"] = disp["New games/day"].map(lambda v: "—" if pd.isna(v) else f"{v:.0f}")
-disp["Growth 7d"] = disp["Growth 7d"].map(pct)
-disp["Likes / 1k plays"] = disp["Likes / 1k plays"].map(ratio_fmt)
-disp["Median likes / 1k"] = disp["Median likes / 1k"].map(ratio_fmt)
-disp["Top-10 share"] = disp["Top-10 share"].map(lambda v: "—" if pd.isna(v) else f"{float(v) * 100:.0f}%")
-phone_cols = list(dict.fromkeys(["#", "Platform", LABELS[col], "Lifetime plays", "Plays / day", "Likes / 1k plays", "Games tracked"]
-                                + (["AI-declared games"] if f.cohort != "New entrants" else [])))
-ev = phone_table(disp.drop(columns=["source"]), phone_cols, key="platforms")
-sel = selected_row(ev, table)
-if sel is not None:
-    nav("platform", platform=sel["source"])
-st.caption("Lifetime plays = each platform's own cumulative counter summed over tracked games; Plays / day = our measured day-over-day increase. "
-           "Likes / 1k plays is pooled (big games weigh more); 'median' is the typical game with ≥1,000 plays. Each platform's like is its own button, "
-           "so compare ranks and trends, not absolute values. Tap a row to open the platform.")
+if not table.empty:
+    table = table.sort_values(col, ascending=False, na_position="last").reset_index(drop=True)
+    table.insert(0, "#", range(1, len(table) + 1))
+    LABELS = {"plays_lifetime": "Lifetime plays", "plays_per_day": "Plays / day", "plays_delta_top100": f"Plays {f.window}",
+              "ccu_peak_top100": f"Peak players {f.window}", "ccu_avg_top100": "Avg players", "games_new": "New games/day",
+              "creators_active": "Active creators", "growth_7d": "Growth 7d", "likes_per_k": "Likes / 1k plays", "median_likes_per_k": "Median likes / 1k"}
+    disp = table.rename(columns=LABELS)
+    for c_ in ("Lifetime plays", "Plays / day", f"Plays {f.window}", f"Peak players {f.window}"):
+        disp[c_] = disp[c_].map(abbrev)
+    disp["Avg players"] = disp["Avg players"].map(lambda v: "—" if pd.isna(v) else f"{v:.0f}")
+    disp["New games/day"] = disp["New games/day"].map(lambda v: "—" if pd.isna(v) else f"{v:.0f}")
+    disp["Growth 7d"] = disp["Growth 7d"].map(pct)
+    disp["Likes / 1k plays"] = disp["Likes / 1k plays"].map(ratio_fmt)
+    disp["Median likes / 1k"] = disp["Median likes / 1k"].map(ratio_fmt)
+    disp["Top-10 share"] = disp["Top-10 share"].map(lambda v: "—" if pd.isna(v) else f"{float(v) * 100:.0f}%")
+    phone_cols = list(dict.fromkeys(["#", "Platform", LABELS[col], "Lifetime plays", "Plays / day", "Likes / 1k plays", "Games tracked"]
+                                    + (["AI-declared games"] if f.cohort != "New entrants" else [])))
+    ev = phone_table(disp.drop(columns=["source"]), phone_cols, key="platforms")
+    sel = selected_row(ev, table)
+    if sel is not None:
+        nav("platform", platform=sel["source"])
+    st.caption("Lifetime plays = each platform's own cumulative counter summed over tracked games; Plays / day = our measured day-over-day increase. "
+               "Likes / 1k plays is pooled (big games weigh more); 'median' is the typical game with ≥1,000 plays. Each platform's like is its own button, "
+               "so compare ranks and trends, not absolute values. Tap a row to open the platform.")
 
 # ================================================================== whole-platform totals
 _pt = q.platform_totals(tuple(f.selected))
 if not _pt.empty:
     ui.title("Whole platform")
     _pt_srcs = set(_pt["source"])
-    ui.sites([x for x in SEL if x in _pt_srcs], names, {x: "publishes no whole-platform figures" for x in SEL if x not in _pt_srcs})
+    _on_pt = ui.sites([x for x in SEL if x in _pt_srcs], names, {x: "publishes no whole-platform figures" for x in SEL if x not in _pt_srcs},
+                      key="whole_platform")
     trows = []
-    for src in [s_ for s_ in f.sources["name"] if s_ in set(_pt["source"])]:
+    for src in [s_ for s_ in f.sources["name"] if s_ in _pt_srcs and s_ in _on_pt]:
         g = _pt[_pt["source"] == src].sort_values("day")
         last = g.iloc[-1]
         done = closed_days(g)
@@ -453,7 +466,8 @@ if not _pt.empty:
             "Notes": ("AI tools: " + note) if agents else note,
             "Updated": ui.ago(last["captured_at"]).replace("Updated ", ""),
         })
-    st.dataframe(pd.DataFrame(trows), hide_index=True, width="stretch")
+    if trows:
+        st.dataframe(pd.DataFrame(trows), hide_index=True, width="stretch")
     st.caption("Figures the platforms publish for their entire catalogue, not just the tracked top lists. Bitmagic: its own stats; "
                "Playgama AI: its AI game index (launches, and which AI tool made the games); Spawn: people on the site recently; "
                "Tesana and CrazyGames: sums over the whole catalogue we read each day. Plays, last full day = change in the all-time "
@@ -465,9 +479,13 @@ indexed = st.toggle("Indexed (=100 at anchor date)", value=False, help="Raw coun
 
 
 def line_chart(column: str, title: str, why: str):
+    have = [x for x in SEL if x in set(pdaily.dropna(subset=[column])["source"])
+            and (indexed or (pdaily[(pdaily["source"] == x) & (pdaily["day"] >= f.window_start - timedelta(days=1))][column].notna().any()))]
+    ui.eyebrow(title)
+    capable = _plays_srcs if column == "plays_delta_top100" else _ccu_srcs
+    on = ui.sites(have, names, {x: why_out(x, why, capable) for x in SEL if x not in have}, key=f"over_time_{column}")
     fig = go.Figure()
-    drawn = []
-    for src, g in pdaily.groupby("source", sort=False):
+    for src, g in only(pdaily, on).groupby("source", sort=False):
         g = g.sort_values("day").dropna(subset=[column])
         g = g[g["day"] >= f.window_start - timedelta(days=1)] if not indexed else g
         if g.empty:
@@ -480,10 +498,6 @@ def line_chart(column: str, title: str, why: str):
                 continue
             y = y / base * 100
         add_series(fig, style if not indexed else "Lines", g["day"], y, colors.get(src, INK["muted"]), names.get(src, src), width=2, unit="")
-        drawn.append(src)
-    ui.eyebrow(title)
-    capable = _plays_srcs if column == "plays_delta_top100" else _ccu_srcs
-    ui.sites([x for x in SEL if x in drawn], names, {x: why_out(x, why, capable) for x in SEL if x not in drawn})
     if not fig.data:
         st.caption("No data for the selected platforms (not every platform publishes this figure).")
         return
@@ -499,9 +513,10 @@ st.caption("Colours are fixed per platform on every page. Figures cover the trac
 
 ui.title("Share of tracked daily plays")
 _won = set(win.dropna(subset=["plays_delta_top100"])["source"])
-ui.sites([x for x in SEL if x in _won], names, {x: why_out(x, "no play counter", _plays_srcs) for x in SEL if x not in _won})
+_on_share = ui.sites([x for x in SEL if x in _won], names, {x: why_out(x, "no play counter", _plays_srcs) for x in SEL if x not in _won},
+                     key="share_donut")
 by_seg = {}
-for seg, g in win.groupby("segment"):
+for seg, g in only(win, _on_share).groupby("segment"):
     for src, gg in g.groupby("source"):
         v = gg["plays_delta_top100"].sum(min_count=1)
         if pd.notna(v) and v > 0:

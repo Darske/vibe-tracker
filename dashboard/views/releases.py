@@ -109,20 +109,22 @@ with st.container(border=True):
             _why[x] = "release counts not built yet"
         else:
             _why[x] = "no release data yet"
-    ui.sites([x for x in _sel if x in _have], names, _why)
+    _on = ui.sites([x for x in _sel if x in _have], names, _why, key="releases")
+    df_c = df[df["source"].isin(_on)]
+    comb_c = df_c.groupby("period", as_index=False)["releases"].sum().sort_values("period")
     fig = go.Figure()
     if style == STACKED:  # bars stacked by platform: the bar height is the combined count
-        for src in [s for s in f.sources["name"] if s in set(df["source"])]:
-            d = df[df["source"] == src]
+        for src in [s for s in f.sources["name"] if s in set(df_c["source"])]:
+            d = df_c[df_c["source"] == src]
             add_series(fig, STACKED, d["period"], d["releases"], colors.get(src), names.get(src, src), unit="games",
                        partial_from=cur_start, x_fmt=x_fmt)
         fig.update_layout(barmode="stack", legend=dict(orientation="h", x=0, y=1.02, yanchor="bottom"))
     elif view == "Combined":
-        add_daily(fig, combined["period"], combined["releases"], ACCENT, "", unit="games", partial_from=cur_start, x_fmt=x_fmt)
+        add_daily(fig, comb_c["period"], comb_c["releases"], ACCENT, "", unit="games", partial_from=cur_start, x_fmt=x_fmt)
         fig.update_layout(showlegend=False)
     else:
-        for src in [s for s in f.sources["name"] if s in set(df["source"])]:
-            d = df[df["source"] == src]
+        for src in [s for s in f.sources["name"] if s in set(df_c["source"])]:
+            d = df_c[df_c["source"] == src]
             add_daily(fig, d["period"], d["releases"], colors.get(src), names.get(src, src), width=2, unit="games",
                       partial_from=cur_start, x_fmt=x_fmt, marker=4)
     if tracking_start is not None and tracking_start.date() >= since:

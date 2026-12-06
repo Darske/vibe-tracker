@@ -85,9 +85,10 @@ with st.container(border=True):
     ui.eyebrow("Trending today" if mode != "All" else "Leaderboard", "🔥" if mode != "All" else "🏆")
     ui.title(head_title)
     _sel = [x for x in f.sources["name"] if x in f.selected]
-    ui.sites([x for x in _sel if x in _pool_srcs], f.names, {x: _why for x in _sel if x not in _pool_srcs})
-    rows = ui.game_rows(g.head(25), value_key, sub_key=None)
-    for r, (_, src) in zip(rows, g.head(25).iterrows()):
+    _on = ui.sites([x for x in _sel if x in _pool_srcs], f.names, {x: _why for x in _sel if x not in _pool_srcs}, key="games_list")
+    _gl = g[g["source"].isin(_on) | ~g["source"].isin(_pool_srcs)].head(25)
+    rows = ui.game_rows(_gl, value_key, sub_key=None)
+    for r, (_, src) in zip(rows, _gl.iterrows()):
         r["creator"] = f"{src['creator_name']} · {src['display_name']}" if src.get("creator_name") else src["display_name"]
     ui.ranked_list(rows, "value", value_kind, value_suffix=suffix)
     cap = {"Movers": "value = places gained within its platform's ranking since before the window",
