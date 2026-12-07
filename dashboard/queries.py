@@ -1,4 +1,4 @@
-"""All SQL used by the dashboard, in one place, cached (st.cache_data, ttl 600 s).
+"""All SQL used by the dashboard, in one place, cached (st.cache_data, ttl 1800 s for the big frames, 120 s for live counts).
 
 The dashboard only reads, plus two small tables it writes: notes and creator_merges.
 No platform-specific code anywhere: platforms, segments and metric labels come from the sources table.
@@ -15,7 +15,7 @@ import streamlit as st
 
 from dashboard.sql import PLATFORM_NOW_SQL  # plain SQL lives there so tests can import it without streamlit
 
-TTL = 600
+TTL = 1800  # data changes hourly; each cache miss re-downloads big frames (database egress), so keep them 30 min
 
 
 def _url() -> str:

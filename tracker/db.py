@@ -422,22 +422,23 @@ def derive(conn, days: list[date], sources: list[str] | None = None) -> None:
     where_src = "and g.source = any(%(sources)s)" if sources else ""
     params = {"start": lookback_start, "end": max(days) + timedelta(days=1), "sources": sources}
 
-    # last capture per game per day for the lookback window (small), plus all captures on target days (for CCU)
+    # Only what the target days need: each game's last reading before the first target day (the base its deltas start
+    # from; a gap since then is spread over the missing days) plus every reading on the target days (for players-online
+    # peaks). Older days were finished by earlier runs. Loading every day of the 40-day window instead made each job
+    # download most of the snapshots table (~1 GB/day of database egress by Dec 2026).
+    first = min(days)
+    cols = "s.game_id, s.captured_at, s.plays_total, s.likes, s.remixes, s.votes, s.players_now, s.repeats"
     rows = conn.execute(
-        f"""with win as (
-               select s.game_id, s.captured_at, s.plays_total, s.likes, s.remixes, s.votes, s.players_now, s.repeats
-                 from snapshots s join games g on g.id = s.game_id
-                where s.captured_at >= %(start)s and s.captured_at < %(end)s {where_src}
-             ),
-             last_per_day as (
-               select distinct on (game_id, (captured_at at time zone 'UTC')::date) *
-                 from win order by game_id, (captured_at at time zone 'UTC')::date, captured_at desc
-             )
-             select * from last_per_day
-             union
-             select * from win where (captured_at at time zone 'UTC')::date = any(%(days)s)
-             order by game_id, captured_at""",
-        {**params, "days": days},
+        f"""(select distinct on (s.game_id) {cols}
+               from snapshots s join games g on g.id = s.game_id
+              where s.captured_at >= %(start)s and s.captured_at < %(first)s {where_src}
+              order by s.game_id, s.captured_at desc)
+            union all
+            (select {cols}
+               from snapshots s join games g on g.id = s.game_id
+              where s.captured_at >= %(first)s and s.captured_at < %(end)s {where_src})
+            order by game_id, captured_at""",
+        {**params, "first": first},
     ).fetchall()
 
     by_game: dict[int, list[metrics.Capture]] = {}

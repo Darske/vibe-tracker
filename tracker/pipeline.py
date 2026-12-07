@@ -246,7 +246,12 @@ def cmd_run(args) -> int:
 
         if not dry:
             today = run_ts.date()
-            db.derive(conn, [today - timedelta(days=1), today], list(selected))
+            # Recompute only the platforms this job actually scraped (most hourly jobs skip a platform that is not due
+            # yet, and the players poll touches four). The players poll only changes today, except just after midnight.
+            ran = [r["source"] for r in results if r.get("status") not in ("skipped", None)]
+            days = [today] if ccu and run_ts.hour >= 1 else [today - timedelta(days=1), today]
+            if ran:
+                db.derive(conn, days, ran)
             if not ccu:  # once a UTC day (any hour: GitHub sometimes skips scheduled runs)
                 last = db.get_maintenance(conn, "rollup_day")
                 if last != str(today):
