@@ -218,25 +218,74 @@ def ai_disclosure_counts() -> pd.DataFrame:
 
 @st.cache_data(ttl=TTL)
 def games_window(start: date, sources_sel: tuple[str, ...]) -> pd.DataFrame:
-    """One row per game with window aggregates, latest derived metrics and latest raw counters."""
+    """Every tracked game (tens of thousands of rows). Not used by the pages any more: each page view downloaded it,
+    which was most of the database egress by Dec 2026. Pages ask games_top() for the rows they show."""
+    return games_top(start, sources_sel, "plays_window", n=1_000_000, per_source=False, require=False)
+
+
+# Sort keys games_top() accepts: SQL order, and the column that must be present for a game to rank on it
+GAME_KEYS = {
+    "plays_window": ("plays_window desc nulls last", "plays_window"),
+    "plays_total": ("plays_total desc nulls last, plays_window desc nulls last", "plays_total"),
+    "ccu_peak_window": ("ccu_peak_window desc nulls last", "ccu_peak_window"),
+    "players_now": ("players_now desc nulls last, ccu_peak_window desc nulls last", "players_now"),
+    "likes_per_k": ("likes_per_k desc nulls last", "likes_per_k"),
+    "rank_change": ("rank_change desc nulls last", "rank_change"),
+    "rank_in_source": ("rank_in_source asc nulls last, plays_window desc nulls last", None),
+}
+
+
+@st.cache_data(ttl=TTL)
+def games_top(start: date, sources_sel: tuple[str, ...], key: str, n: int = 200, per_source: bool = True,
+              new_since: date | None = None, ai: str | None = None, search: str | None = None,
+              require: bool = True) -> pd.DataFrame:
+    """The top `n` games by `key` (per platform when per_source), with window aggregates, latest derived metrics and
+    latest raw counters. Ranking and filtering run in Postgres, so only the rows a page shows are downloaded.
+    ai: 'ai' | 'no_ai' | 'none' (not declared). search: case-insensitive match on title or creator name.
+    require=False keeps games without a value for `key` (they sort last)."""
+    order, need = GAME_KEYS[key]
+    conds = ["true"]
+    params: dict = {"start": start, "sources": list(sources_sel), "n": n}
+    if need and require:
+        conds.append(f"{need} is not null")
+    if new_since is not None:
+        conds.append("first_seen >= %(new_since)s")
+        params["new_since"] = new_since
+    if ai in ("ai", "no_ai"):
+        conds.append("ai_disclosure = %(ai)s")
+        params["ai"] = ai
+    elif ai == "none":
+        conds.append("ai_disclosure is null")
+    if search:
+        conds.append("(title ilike %(q)s or creator_name ilike %(q)s)")
+        params["q"] = "%" + search.replace("\\", "").replace("%", "").replace("_", "") + "%"
+    pick = ("select * from (select f.*, row_number() over (partition by source order by " + order + ") as rn_ from f) x where rn_ <= %(n)s"
+            if per_source else "select * from f order by " + order + " limit %(n)s")
     return _read(
         """with w as (
              select gd.game_id, sum(gd.plays_delta) as plays_window, max(gd.ccu_peak) as ccu_peak_window,
                     sum(gd.likes_delta) as likes_window, sum(gd.remixes_delta) as remixes_window
-               from game_daily gd where gd.day >= %s group by gd.game_id),
+               from game_daily gd join games g on g.id = gd.game_id
+              where gd.day >= %(start)s and g.source = any(%(sources)s) group by gd.game_id),
            latest as (
              select distinct on (gd.game_id) gd.game_id, gd.day, gd.growth_7d, gd.acceleration, gd.rank_in_source, gd.plays_7d
-               from game_daily gd order by gd.game_id, gd.day desc),
+               from game_daily gd join games g on g.id = gd.game_id where g.source = any(%(sources)s)
+              order by gd.game_id, gd.day desc),
            prior as (
              select distinct on (gd.game_id) gd.game_id, gd.rank_in_source as rank_prior
-               from game_daily gd where gd.day < %s order by gd.game_id, gd.day desc),
+               from game_daily gd join games g on g.id = gd.game_id where gd.day < %(start)s and g.source = any(%(sources)s)
+              order by gd.game_id, gd.day desc),
            snap as (
              select distinct on (s.game_id) s.game_id, s.captured_at, s.players_now, s.likes, s.remixes, s.plays_total, s.players_total, s.votes, s.comments
-               from snapshots s order by s.game_id, s.captured_at desc)
+               from snapshots s join games g on g.id = s.game_id where g.source = any(%(sources)s)
+              order by s.game_id, s.captured_at desc),
+           base as (
            select g.id, g.source, s.display_name, s.segment, s.metric_map, g.title, g.url, g.thumbnail_url, g.published_at, g.first_seen, g.status, g.ai_tool, g.engine, g.tags, g.ai_disclosure,
                   c.id as creator_id, c.name as creator_name, c.url as creator_url, c.canonical_key,
                   w.plays_window, w.ccu_peak_window, w.likes_window, w.remixes_window,
                   l.growth_7d, l.acceleration, l.rank_in_source, l.plays_7d, pr.rank_prior,
+                  pr.rank_prior - l.rank_in_source as rank_change,
+                  case when sn.plays_total >= 1000 and sn.likes is not null then sn.likes * 1000.0 / sn.plays_total end as likes_per_k,
                   sn.players_now, sn.likes, sn.remixes, sn.plays_total, sn.players_total, sn.votes, sn.comments, sn.captured_at
              from games g
              join sources s on s.name = g.source
@@ -244,10 +293,26 @@ def games_window(start: date, sources_sel: tuple[str, ...]) -> pd.DataFrame:
              left join w on w.game_id = g.id
              left join latest l on l.game_id = g.id
              left join prior pr on pr.game_id = g.id
-             left join snap sn on sn.game_id = g.id
-            where g.source = any(%s) and g.status <> 'gone'
-              and sn.game_id is not null  -- discovered but never snapshotted (e.g. CrazyGames catalogue beyond the cap): no title or numbers""",
-        (start, start, list(sources_sel)),
+             join snap sn on sn.game_id = g.id  -- discovered but never snapshotted (e.g. CrazyGames catalogue beyond the cap): no title or numbers
+            where g.source = any(%(sources)s) and g.status <> 'gone'),
+           f as (select * from base where """ + " and ".join(conds) + """)
+           """ + pick,
+        params,
+    ).drop(columns=["rn_"], errors="ignore")
+
+
+@st.cache_data(ttl=TTL)
+def games_totals(start: date, sources_sel: tuple[str, ...]) -> pd.DataFrame:
+    """Per platform: games tracked (snapshotted, not gone), their creators, and plays in the window. One row each."""
+    return _read(
+        """select g.source, count(*)::int as games, count(distinct g.creator_id)::int as creators,
+                  (select sum(gd.plays_delta) from game_daily gd join games g2 on g2.id = gd.game_id
+                    where g2.source = g.source and gd.day >= %(start)s) as plays_window
+             from games g
+            where g.source = any(%(sources)s) and g.status <> 'gone'
+              and exists (select 1 from snapshots s where s.game_id = g.id)
+            group by g.source""",
+        {"start": start, "sources": list(sources_sel)},
     )
 
 
@@ -321,12 +386,22 @@ def game_placements(game_id: int) -> pd.DataFrame:
 
 # ====================================================================== creators
 @st.cache_data(ttl=TTL)
-def creators_window(start: date, sources_sel: tuple[str, ...]) -> pd.DataFrame:
-    """One row per creator (per platform) with window plays, latest creator_daily metrics, notes status."""
+def creators_window(start: date, sources_sel: tuple[str, ...], search: str | None = None, n: int = 300,
+                    by: str = "plays_window") -> pd.DataFrame:
+    """Creators (per platform) with window plays, latest creator_daily metrics, notes status: the top `n` per platform by
+    `by` (plays_window | plays_lifetime | acceleration), plus every creator with an outreach note. Ranked in Postgres,
+    so a page view no longer downloads every creator. search: case-insensitive match on the name, across all creators."""
+    order = {"plays_window": "plays_window", "plays_lifetime": "plays_lifetime", "acceleration": "acceleration"}[by]
+    cond = "c.source = any(%(sources)s)"
+    params: dict = {"start": start, "sources": list(sources_sel), "n": n}
+    if search:
+        cond += " and c.name ilike %(q)s"
+        params["q"] = "%" + search.replace("\\", "").replace("%", "").replace("_", "") + "%"
     return _read(
         """with w as (
              select g.creator_id, sum(gd.plays_delta) as plays_window, max(gd.ccu_peak) as ccu_peak_window
-               from game_daily gd join games g on g.id = gd.game_id where gd.day >= %s and g.creator_id is not null group by g.creator_id),
+               from game_daily gd join games g on g.id = gd.game_id
+              where gd.day >= %(start)s and g.creator_id is not null and g.source = any(%(sources)s) group by g.creator_id),
            latest as (
              select distinct on (cd.creator_id) cd.creator_id, cd.day, cd.games_live, cd.hit_games, cd.share_of_source, cd.plays_7d, cd.growth_7d, cd.acceleration
                from creator_daily cd order by cd.creator_id, cd.day desc),
@@ -334,7 +409,8 @@ def creators_window(start: date, sources_sel: tuple[str, ...]) -> pd.DataFrame:
              select g.creator_id, count(*) filter (where g.status <> 'gone') as games_live, min(g.first_seen) as first_game_seen,
                     sum(sn.plays_total) as plays_lifetime
                from games g left join lateral (select plays_total from snapshots s where s.game_id = g.id order by captured_at desc limit 1) sn on true
-              group by g.creator_id)
+              group by g.creator_id),
+           f as (
            select c.id, c.source, s.display_name, s.segment, c.external_id, c.name, c.url, c.avatar_url, c.links, c.followers, c.bio, c.canonical_key, c.first_seen,
                   gl.games_live, gl.plays_lifetime, w.plays_window, w.ccu_peak_window,
                   l.hit_games, l.share_of_source, l.plays_7d, l.growth_7d, l.acceleration,
@@ -345,9 +421,12 @@ def creators_window(start: date, sources_sel: tuple[str, ...]) -> pd.DataFrame:
              left join w on w.creator_id = c.id
              left join latest l on l.creator_id = c.id
              left join notes n on n.canonical_key = c.canonical_key
-            where c.source = any(%s)""",
-        (start, list(sources_sel)),
-    )
+            where """ + cond + """
+           ), ranked as (
+           select f.*, row_number() over (partition by source order by """ + order + """ desc nulls last) as r1 from f)
+           select * from ranked where r1 <= %(n)s or outreach_status is not null or note is not null""",
+        params,
+    ).drop(columns=["r1"], errors="ignore")
 
 
 @st.cache_data(ttl=TTL)

@@ -19,11 +19,6 @@ ui.topnav("games")
 ui.page_header("Games", "Cross-platform comparisons use rank and growth, never raw plays: each platform counts a 'play' differently.")
 f = range_bar(f)
 
-games = q.games_window(f.window_start, f.selected)
-if games.empty:
-    st.info("No games for this selection yet.")
-    st.stop()
-
 BY = {"Plays": "Plays", "Lifetime": "Lifetime plays", "Players": "Peak players", "Likes": "Likes / 1k plays"}
 MODES = {"All": "All", "Movers": "Movers", "New": "New (7 days)"}
 handed = handed_over()  # arriving from an Explore button / go(): start from that list's defaults
@@ -49,21 +44,19 @@ if legacy_sel:  # legacy platforms carry a per-game AI declaration (itch.io disc
                "CrazyGames and Poki have none, so their games show as not declared. "
                "Games on the new-entrant platforms are AI-made by design.")
 
-g = games.copy()
-if ai_pick != "Any":
-    g = g[g["source"].isin(legacy_sel)]
-    g = g[{"Declares AI": g["ai_disclosure"] == "ai", "Declares no AI": g["ai_disclosure"] == "no_ai",
-           "Not declared": g["ai_disclosure"].isna()}[ai_pick]]
-g["rank_change"] = g["rank_prior"] - g["rank_in_source"]
+sort_col = {"Plays": "plays_window", "Lifetime": "plays_total", "Likes": "likes_per_k", "Players": "ccu_peak_window"}[by]
+# Only the top 200 per platform for the chosen ranking come from the database (filters and search run there too)
+g = q.games_top(f.window_start, tuple(legacy_sel) if ai_pick != "Any" else tuple(f.selected),
+                "rank_change" if mode == "Movers" else sort_col, n=200, per_source=True,
+                new_since=today_utc() - timedelta(days=7) if mode == "New" else None,
+                ai={"Declares AI": "ai", "Declares no AI": "no_ai", "Not declared": "none"}.get(ai_pick),
+                search=search.strip() or None, require=mode != "New")
+if g.empty:
+    st.info("No games for this selection yet." if not search else "No games match this search.")
+    st.stop()
 g["likes_per_k"] = [likes_per_k(l, p_) for l, p_ in zip(g["likes"], g["plays_total"])]
-if search:
-    s = search.lower()
-    g = g[g["title"].fillna("").str.lower().str.contains(s) | g["creator_name"].fillna("").str.lower().str.contains(s)]
 if mode == "Movers":
     g = g.dropna(subset=["rank_change"]).sort_values("rank_change", ascending=False)
-elif mode == "New":
-    g = g[pd.to_datetime(g["first_seen"]).dt.date >= today_utc() - timedelta(days=7)]
-sort_col = {"Plays": "plays_window", "Lifetime": "plays_total", "Likes": "likes_per_k", "Players": "ccu_peak_window"}[by]
 if sort_col == "likes_per_k":
     g = g.dropna(subset=["likes_per_k"])
 if mode != "Movers":

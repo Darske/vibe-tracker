@@ -215,8 +215,7 @@ def _labelled(src: str, name: str, f, today, cfg: dict) -> None:
     with st.container(border=True):
         ui.eyebrow(f"Top AI games on {name}", "🔥")
         if cfg["plays"]:
-            g = q.games_window(f.window_start, (src,))
-            g = g[g["ai_disclosure"] == "ai"].sort_values("plays_window", ascending=False, na_position="last").head(10)
+            g = q.games_top(f.window_start, (src,), "plays_window", n=10, per_source=False, ai="ai", require=False)
             rows = [{"title": r["title"], "href": f"game?game={r['id']}", "thumb": r["thumbnail_url"], "value": r["plays_window"],
                      "creator": r["creator_name"] if pd.notna(r["creator_name"]) else None, "rank": i + 1} for i, (_, r) in enumerate(g.iterrows())]
             if rows:
@@ -242,7 +241,8 @@ def _crossover(src: str, name: str, f) -> None:
             st.caption(f"No {name} creator matches a creator on the AI-native platforms yet.")
         else:
             plays = cx["plays_window"].fillna(0).sum()
-            all_plays = q.games_window(f.window_start, (src,))["plays_window"].fillna(0).sum()
+            _t = q.games_totals(f.window_start, (src,))
+            all_plays = float(_t["plays_window"].fillna(0).sum()) if len(_t) else 0
             cols = st.columns(3)
             with cols[0]:
                 ui.tile("Crossover creators", full(len(cx)), f"with {full(cx['games'].sum())} games on {name}")

@@ -45,7 +45,8 @@ pdaily = q.platform_daily()
 pdaily = pdaily[pdaily["source"] == src].sort_values("day")
 now = q.platform_now()
 now = now[now["source"] == src]
-games = q.games_window(f.window_start, (src,))
+_tot = q.games_totals(f.window_start, (src,))
+tot = _tot.iloc[0] if len(_tot) else pd.Series({"games": 0, "creators": 0, "plays_window": None})
 win = pdaily[pd.to_datetime(pdaily["day"]).dt.date >= f.window_start]
 
 # ---------------------------------------------------------------- hero
@@ -75,7 +76,7 @@ with st.container(border=True):
     else:
         with h1:
             ui.eyebrow(f"Plays, {f.window}", "🔥")
-            ui.hero(full(games["plays_window"].sum(min_count=1)), f"{abbrev(closed_days(win)['plays_delta_top100'].mean())} per day on average")
+            ui.hero(full(tot["plays_window"]), f"{abbrev(closed_days(win)['plays_delta_top100'].mean())} per day on average")
         with h2:
             ui.eyebrow("Lifetime plays", "🏆")
             lifetime = now["plays_lifetime"].iloc[0] if not now.empty else None
@@ -174,7 +175,7 @@ lk = now["likes_lifetime"].iloc[0] if not now.empty else None
 pk_ = now["plays_with_likes"].iloc[0] if not now.empty else None
 t1, t2, t3, t4 = st.columns(4)
 with t1:
-    ui.tile("Games tracked", f"{len(games):,}", f"{games['creator_id'].nunique():,} creators")
+    ui.tile("Games tracked", f"{int(tot['games']):,}", f"{int(tot['creators']):,} creators")
 with t2:
     ui.tile("Plays / day", abbrev(closed_days(win)["plays_delta_top100"].mean()) if not win.empty else "—", f"average over {f.window}, finished days")
 with t3:
@@ -197,11 +198,31 @@ with c3:
                 note="first seen in a tracked list")
 
 # ---------------------------------------------------------------- top games
-g = games.copy()
-g["rank_change"] = g["rank_prior"] - g["rank_in_source"]
-g["likes_per_k"] = [likes_per_k(l, p_) for l, p_ in zip(g["likes"], g["plays_total"])]
 MODES = ["Total plays", "Top 100", "Movers", "New (7 days)", "Best liked"]
 mode = ui.pills("Show", MODES, f"p_mode_{src}", "Total plays")
+
+
+def _top(key: str, **kw) -> pd.DataFrame:
+    """The top 100 of this platform for one ranking, ranked in the database (only those rows are downloaded)."""
+    d = q.games_top(f.window_start, (src,), key, n=100, per_source=False, **kw)
+    d["likes_per_k"] = [likes_per_k(l, p_) for l, p_ in zip(d["likes"], d["plays_total"])]
+    return d
+
+
+if mode == "Total plays":
+    g = _top("plays_total")
+    if g.empty:  # no play counter on this platform: fall back to players online
+        g = _top("players_now")
+elif mode == "Movers":
+    g = _top("rank_change")
+elif mode.startswith("New"):
+    g = _top("plays_window", new_since=today_utc() - timedelta(days=7), require=False)
+elif mode.startswith("Best"):
+    g = _top("likes_per_k")
+else:
+    g = _top("rank_in_source")
+    if g["plays_window"].isna().all():  # platform without a play counter (Wavedash): rank by players online
+        g = _top("players_now")
 if mode == "Total plays":
     if g["plays_total"].notna().any():
         g = g.dropna(subset=["plays_total"]).sort_values(["plays_total", "plays_window"], ascending=False, na_position="last"); vk, kind, sfx = "plays_total", "plain", ""

@@ -302,7 +302,6 @@ with c2, st.container(border=True):
             st.caption("Lines: each platform's daily peak. Tap a platform to see its top games by total plays. " + ccu_note)
 
 # ================================================================== stat tiles
-games = q.games_window(f.window_start, f.selected)
 lk = nowf["likes_lifetime"].sum(min_count=1); pk = nowf["plays_with_likes"].sum(min_count=1)
 t1, t2, t3, t4 = st.columns(4)
 with t1:
@@ -316,8 +315,13 @@ with t4:
     ui.tile("Likes per 1k plays", ratio_fmt(lk * 1000 / pk) if pk else "—", "pooled over tracked games")
 
 # ================================================================== trending panels
-games["rank_change"] = games["rank_prior"] - games["rank_in_source"]
-games["likes_per_k"] = [(l * 1000 / p_) if (pd.notna(l) and pd.notna(p_) and p_ >= 1000) else None for l, p_ in zip(games["likes"], games["plays_total"])]
+
+
+def top5(key: str, **kw) -> pd.DataFrame:
+    """Top 5 games per platform for a panel (ranked in the database: a panel shows 5, so 5 per platform are enough
+    for any combination of the logo toggles)."""
+    return q.games_top(f.window_start, tuple(f.selected), key, n=5, per_source=True, **kw)
+
 
 
 def rows_for(df: pd.DataFrame, value_key: str) -> list[dict]:
@@ -327,7 +331,7 @@ def rows_for(df: pd.DataFrame, value_key: str) -> list[dict]:
 p1, p2, p3 = st.columns(3)
 with p1, st.container(border=True):
     ui.eyebrow("Trending today", "🔥"); ui.title("Top moving games")
-    _mv = games.dropna(subset=["rank_change"])
+    _mv = top5("rank_change")
     _mv = sites_of(_mv, "panel_movers", why="no rank history yet")
     mv = _mv.sort_values("rank_change", ascending=False).head(5)
     ui.ranked_list(rows_for(mv, "rank_change"), "value", "rank")
@@ -335,7 +339,7 @@ with p1, st.container(border=True):
         nav("games", mode="Movers")
 with p2, st.container(border=True):
     ui.eyebrow("Trending today", "🔥"); ui.title("New and rising")
-    _nr = games[(pd.to_datetime(games["first_seen"]).dt.date >= today_utc() - timedelta(days=7)) & games["plays_window"].notna()]
+    _nr = top5("plays_window", new_since=today_utc() - timedelta(days=7))
     _nr = sites_of(_nr, "panel_new", why="no new games with plays this week")
     nr = _nr.sort_values("plays_window", ascending=False).head(5)
     ui.ranked_list(rows_for(nr, "plays_window"), "value", "num")
@@ -343,7 +347,7 @@ with p2, st.container(border=True):
         nav("games", mode="New")
 with p3, st.container(border=True):
     ui.eyebrow("Leaderboard", "🏆"); ui.title(f"Top by plays, {f.window}")
-    _tp = games.dropna(subset=["plays_window"])
+    _tp = top5("plays_window")
     _tp = sites_of(_tp, "panel_top", why="no play counter", capable=_plays_srcs)
     tp = _tp.sort_values("plays_window", ascending=False).head(5)
     ui.ranked_list(rows_for(tp, "plays_window"), "value", "plain")
@@ -353,7 +357,7 @@ with p3, st.container(border=True):
 p4, p5 = st.columns(2)
 with p4, st.container(border=True):
     ui.eyebrow("Leaderboard", "🏆"); ui.title("Best liked (≥1k plays)")
-    _bl = games.dropna(subset=["likes_per_k"])
+    _bl = top5("likes_per_k")
     _bl = sites_of(_bl, "panel_liked", why="no likes or plays to compare")
     bl = _bl.sort_values("likes_per_k", ascending=False).head(5)
     ui.ranked_list(rows_for(bl, "likes_per_k"), "value", "plain", value_suffix=" /1k")
@@ -361,7 +365,7 @@ with p4, st.container(border=True):
         nav("games", by="Likes")
 with p5, st.container(border=True):
     ui.eyebrow("Leaderboard", "🏆"); ui.title("Top creators by plays")
-    _cr = q.creators_window(f.window_start, f.selected)
+    _cr = q.creators_window(f.window_start, f.selected, n=5)
     _cr = _cr.dropna(subset=["plays_window"]) if "plays_window" in _cr else _cr
     _cr = sites_of(_cr, "panel_creators", why="no play counter", capable=_plays_srcs)
     cr = _cr.sort_values("plays_window", ascending=False).head(5)

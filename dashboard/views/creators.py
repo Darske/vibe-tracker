@@ -16,11 +16,6 @@ ui.topnav("creators")
 ui.page_header("Creators", "Who is breaking out. Portfolio plays are summed over a creator's tracked games on that platform.")
 f = range_bar(f)
 
-cr = q.creators_window(f.window_start, f.selected)
-if cr.empty:
-    st.info("No creators for this selection yet.")
-    st.stop()
-
 c1, c2 = st.columns([2, 3])
 with c1:
     view = ui.pills("View", ["Top", "Rising", "Lifetime"], "c_view", "Top")
@@ -31,6 +26,11 @@ with st.expander("Filters", expanded=False):
     threshold = a.number_input("Rising: acceleration ≥", value=0.25, step=0.05, format="%.2f")
     status_f = b.multiselect("Outreach status", ["new", "watching", "contacted", "replied", "passed", "funded"], default=[])
 
+cr = q.creators_window(f.window_start, f.selected, search=search.strip() or None,  # top 300 per platform for this view
+                      by={"Top": "plays_window", "Rising": "acceleration", "Lifetime": "plays_lifetime"}[view])
+if cr.empty:
+    st.info("No creators for this selection yet." if not search else "No creators match this search.")
+    st.stop()
 g = cr.copy()
 g["outreach_status"] = g["outreach_status"].fillna("new")
 if view == "Rising":
