@@ -73,7 +73,7 @@ create table if not exists snapshots (
   primary key (game_id, run_ts)
 );
 create index if not exists snapshots_game_captured_idx on snapshots (game_id, captured_at);
-create index if not exists snapshots_run_idx on snapshots (run_ts);
+drop index if exists snapshots_run_idx;  -- only a diagnostic script used it (Dec 9 storage trim)
 
 create table if not exists list_placements (
   source       text not null references sources(name),

@@ -62,6 +62,18 @@ MIGRATIONS: list[tuple[str, list[str]]] = [
     # Give the space back (dead rows from updates, deletes and the trims above). Each VACUUM FULL rewrites one
     # table and locks it for seconds. If one fails (busy, timeout) the migration is not recorded and is retried
     # on the next job, without failing that job.
+    # Dec 9 storage trim (docs/STORAGE.md): list positions keep one poll per list per day (the day's last) before
+    # yesterday, like snapshots; the run_ts index on snapshots was only used by a diagnostic script.
+    ("placements_daily_v1", [
+        """delete from list_placements p using (
+             select source, list_name, (run_ts at time zone 'UTC')::date as d, max(run_ts) as keep
+               from list_placements where run_ts < current_date - 1 group by 1, 2, 3) k
+           where p.source = k.source and p.list_name = k.list_name
+             and (p.run_ts at time zone 'UTC')::date = k.d and p.run_ts < k.keep""",
+        "drop index if exists snapshots_run_idx",
+        "VACUUM FULL list_placements",
+        "VACUUM FULL snapshots",
+    ]),
     ("vacuum_full_v2", [
         "VACUUM FULL game_daily", "VACUUM FULL snapshots", "VACUUM FULL list_placements", "VACUUM FULL games",
         "VACUUM FULL creator_daily", "VACUUM FULL releases", "VACUUM FULL creators",
@@ -531,8 +543,19 @@ def thin_history(conn, today: date | None = None) -> int:
            where s.game_id = k.game_id and (s.captured_at at time zone 'UTC')::date = k.d and s.captured_at < k.keep""",
         (cutoff,),
     )
+    n = cur.rowcount
+    # List positions: the same rule, one poll per list per day (the day's last). Rank history, the AI share of lists
+    # and a game's list history work per day, so older intraday polls only took space (~600k rows by Dec 2026).
+    cur = conn.execute(
+        """delete from list_placements p using (
+             select source, list_name, (run_ts at time zone 'UTC')::date as d, max(run_ts) as keep
+               from list_placements where run_ts < %s group by 1, 2, 3) k
+           where p.source = k.source and p.list_name = k.list_name
+             and (p.run_ts at time zone 'UTC')::date = k.d and p.run_ts < k.keep""",
+        (cutoff,),
+    )
     conn.commit()
-    return cur.rowcount
+    return n + cur.rowcount
 
 
 rollup = thin_history  # old name

@@ -130,7 +130,7 @@ if pl.empty:
 else:
     st.dataframe(pd.DataFrame({
         "List": pl["list_name"], "Best position": pl["best_position"], "Latest position": pl["latest_position"],
-        "First seen": pl["first_seen"].map(fmt_dt), "Last seen": pl["last_seen"].map(fmt_dt), "Polls": pl["polls"],
+        "First seen": pl["first_seen"].map(fmt_dt), "Last seen": pl["last_seen"].map(fmt_dt), "Times seen": pl["polls"],
     }), hide_index=True, width='stretch')
 
 # ---------------------------------------------------------------- daily table

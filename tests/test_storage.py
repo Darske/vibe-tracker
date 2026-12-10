@@ -137,6 +137,26 @@ def test_thin_history_keeps_last_reading_per_day_and_today_yesterday_in_full(con
 
 
 @needs_db
+def test_thin_history_keeps_last_poll_per_list_per_day(conn):
+    """List positions: before yesterday only the day's last poll of each list stays; yesterday and today in full."""
+    a = conn.execute("insert into games (source, external_id, url, first_seen) values ('t','a','https://t/a',%s) returning id", (T,)).fetchone()["id"]
+    b = conn.execute("insert into games (source, external_id, url, first_seen) values ('t','b','https://t/b',%s) returning id", (T,)).fetchone()["id"]
+    today = date(2026, 11, 12)
+    polls = [(-3, 2), (-3, 20), (-1, 5), (-1, 15), (0, 3)]
+    for day_off, h in polls:
+        ts = datetime(2026, 11, 12, h, tzinfo=timezone.utc) + timedelta(days=day_off)
+        for pos, gid in ((1, a), (2, b)):
+            for lst in ("popular", "new"):
+                conn.execute("insert into list_placements (source, list_name, position, game_id, run_ts) values ('t',%s,%s,%s,%s)",
+                             (lst, pos, gid, ts))
+    conn.commit()
+    assert db.thin_history(conn, today) == 4  # Nov 9: the 02:00 poll of both lists (2 games each) goes
+    left = sorted({(r["run_ts"].day, r["run_ts"].hour) for r in conn.execute("select run_ts from list_placements").fetchall()})
+    assert left == [(9, 20), (11, 5), (11, 15), (12, 3)]
+    assert conn.execute("select count(*) as n from list_placements").fetchone()["n"] == 16
+
+
+@needs_db
 def test_gap_fill_does_not_overwrite_a_stored_players_peak(conn):
     """A gap day (no readings left) that already has a stored row keeps its poll count and players peak/average;
     only its share of the plays is rewritten."""
